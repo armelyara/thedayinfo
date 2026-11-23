@@ -84,6 +84,37 @@ function UnsubscribeContent() {
     }
   };
 
+  const handleExport = () => {
+    if (!email || !token) return;
+    window.open(`/api/subscribers/${encodeURIComponent(email)}?token=${encodeURIComponent(token)}`, '_blank');
+  };
+
+  const handleErase = async () => {
+    if (!email || !token) return;
+    if (!window.confirm('Supprimer définitivement toutes vos données ? Cette action est irréversible.')) return;
+    setIsSubmitting(true);
+    try {
+      const response = await fetch(`/api/subscribers/${encodeURIComponent(email)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'erase', token }),
+      });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Erreur lors de la suppression');
+      }
+      toast({ title: 'Données supprimées', description: 'Toutes vos données ont été effacées définitivement.' });
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Erreur',
+        description: error instanceof Error ? error.message : 'Une erreur est survenue.',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-background">
       {/* Header avec bouton Home */}
@@ -141,10 +172,18 @@ function UnsubscribeContent() {
                 </p>
               </div>
 
-              <div className="p-4 bg-muted rounded-lg text-sm text-muted-foreground">
+              <div className="p-4 bg-muted rounded-lg text-sm text-muted-foreground space-y-3">
                 <p>
                   Si vous changez d'avis, vous pouvez toujours vous réabonner depuis notre site.
                 </p>
+                <div className="flex flex-col sm:flex-row gap-2 justify-center">
+                  <Button variant="outline" size="sm" onClick={handleExport} disabled={isSubmitting}>
+                    Télécharger mes données
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={handleErase} disabled={isSubmitting} className="text-red-600">
+                    Supprimer définitivement mes données
+                  </Button>
+                </div>
               </div>
 
               <div className="flex flex-col sm:flex-row gap-3 justify-center">

@@ -22,7 +22,8 @@ const commentSchema = z.object({
     val => val === '' || val.startsWith('https://'),
     { message: 'Avatar doit être une URL HTTPS valide ou vide' }
   ),
-  email: z.string().email("Email invalide").trim(),
+  // Optional: comment emails are no longer persisted (data minimization).
+  email: z.string().email("Email invalide").trim().optional(),
   parentId: z.number().nullable().optional(),
   likes: z.number().optional()
 });
@@ -80,15 +81,17 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
           if (!sanitizedText) {
             return NextResponse.json({ error: 'Le commentaire contient du contenu invalide' }, { status: 400 });
           }
-          validated.push({
+          const entry: Comment = {
             id: c.id,
             author: c.author.trim(),
             text: sanitizedText,
             avatar: c.avatar,
-            email: c.email.toLowerCase(),
             parentId: c.parentId ?? null,
             likes: c.likes ?? 0,
-          });
+          };
+          // Preserve a legacy email only if present; never add one.
+          if (c.email) entry.email = c.email.toLowerCase();
+          validated.push(entry);
         } catch (error) {
           if (error instanceof z.ZodError) {
             return NextResponse.json({ error: `Validation échouée: ${error.errors.map(e => e.message).join(', ')}` }, { status: 400 });
@@ -149,12 +152,13 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         return NextResponse.json({ error: 'Le commentaire contient du contenu invalide' }, { status: 400 });
       }
 
+      // Email is used only to verify subscription above — it is NOT persisted
+      // on the comment (data minimization).
       const newComment: Comment = {
         id: newCommentId(),
         author: parsed.author.trim(),
         text: sanitizedText,
         avatar: parsed.avatar,
-        email: parsed.email,
         parentId: parsed.parentId ?? null,
         likes: 0,
       };

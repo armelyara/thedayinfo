@@ -59,6 +59,8 @@ export type Subscriber = {
     subscribedAt: string;
     status: 'active' | 'inactive' | 'unsubscribed';
     unsubscribeToken?: string; // ← Ajouter ce champ
+    consentAt?: string; // Horodatage du consentement (preuve RGPD)
+    policyVersion?: string; // Version de la politique acceptée
     preferences?: {
         frequency: 'daily' | 'weekly' | 'monthly' | 'immediate';
         categories: string[];

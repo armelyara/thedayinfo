@@ -55,6 +55,10 @@ export async function sendNewsletterNotification(
 
     const articleUrl = `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/blog/${article.slug}`;
 
+    // Physical postal address is legally required in marketing-class email
+    // (CAN-SPAM; EU best practice). Set NEWSLETTER_POSTAL_ADDRESS in apphosting.yaml.
+    const postalAddress = process.env.NEWSLETTER_POSTAL_ADDRESS || 'The Day Info — [adresse postale à configurer]';
+
     // Créer un email personnalisé pour CHAQUE subscriber avec son propre token
     const emailPromises = activeSubscribers.map(subscriber => {
       // Lien de désabonnement unique avec le token du subscriber
@@ -108,9 +112,10 @@ export async function sendNewsletterNotification(
           <div class="footer">
               <p>Vous recevez cet email car vous êtes abonné aux notifications de The Day Info.</p>
               <p>
-                  <a href="${articleUrl}">Lire sur le site</a> | 
+                  <a href="${articleUrl}">Lire sur le site</a> |
                   <a href="${unsubscribeUrl}">Se désabonner</a>
               </p>
+              <p style="color: #888; font-size: 12px;">${escapeHtml(postalAddress)}</p>
           </div>
       </body>
       </html>`;
@@ -130,6 +135,7 @@ export async function sendNewsletterNotification(
       ---
       Vous recevez cet email car vous êtes abonné aux notifications de The Day Info.
       Se désabonner : ${unsubscribeUrl}
+      ${postalAddress}
       `;
 
       return resend.emails.send({

@@ -6,9 +6,9 @@ function applySecurityHeaders(response: NextResponse) {
     default-src 'self';
     script-src 'self' 'unsafe-eval' 'unsafe-inline' https://cdnjs.cloudflare.com https://apis.google.com https://accounts.google.com https://unpkg.com;
     script-src-elem 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://apis.google.com https://accounts.google.com https://unpkg.com;
-    style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com;
+    style-src 'self' 'unsafe-inline' https://accounts.google.com;
     img-src 'self' blob: data: https: firebasestorage.googleapis.com;
-    font-src 'self' data: https://cdnjs.cloudflare.com https://fonts.gstatic.com;
+    font-src 'self' data: https://cdnjs.cloudflare.com;
     object-src 'none';
     base-uri 'self';
     form-action 'self';

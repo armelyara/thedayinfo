@@ -4,13 +4,52 @@ import { requireAdminRequest } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
+// RGPD data portability: a subscriber can export their own data with their token.
+export async function GET(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  const token = request.nextUrl.searchParams.get('token');
+  if (!token) {
+    return NextResponse.json({ error: 'Token requis' }, { status: 403 });
+  }
+  const subscriber = await getSubscriberByEmail(params.id);
+  if (!subscriber) {
+    return NextResponse.json({ error: 'Abonné non trouvé' }, { status: 404 });
+  }
+  if (subscriber.unsubscribeToken !== token) {
+    return NextResponse.json({ error: 'Token invalide' }, { status: 403 });
+  }
+  // Return the subscriber's own data (token excluded).
+  const { unsubscribeToken: _omit, ...data } = subscriber;
+  return NextResponse.json(data, {
+    headers: { 'Content-Disposition': 'attachment; filename="mes-donnees-thedayinfo.json"' },
+  });
+}
+
 export async function PATCH(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
     const body = await request.json();
-    const { status, token } = body; // ← Récupérer le token depuis le body
+    const { status, token, action } = body; // ← Récupérer le token depuis le body
+
+    // RGPD right to erasure: token-gated permanent deletion of own data.
+    if (action === 'erase') {
+      if (!token) {
+        return NextResponse.json({ error: 'Token requis' }, { status: 403 });
+      }
+      const subscriber = await getSubscriberByEmail(params.id);
+      if (!subscriber) {
+        return NextResponse.json({ error: 'Abonné non trouvé' }, { status: 404 });
+      }
+      if (subscriber.unsubscribeToken !== token) {
+        return NextResponse.json({ error: 'Token invalide' }, { status: 403 });
+      }
+      await deleteSubscriber(params.id);
+      return NextResponse.json({ success: true, message: 'Vos données ont été supprimées définitivement.' });
+    }
 
     if (!status || !['active', 'unsubscribed'].includes(status)) {
       return NextResponse.json(

@@ -19,18 +19,29 @@ import { Mail, CheckCircle } from 'lucide-react';
 export function SubscriptionModal() {
   const [isOpen, setIsOpen] = useState(false);
   const [email, setEmail] = useState('');
+  const [consent, setConsent] = useState(false);
+  const [ageOk, setAgeOk] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const { toast } = useToast();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!email.trim()) {
       toast({
         variant: 'destructive',
         title: 'Email requis',
         description: 'Veuillez saisir votre adresse email.',
+      });
+      return;
+    }
+
+    if (!consent || !ageOk) {
+      toast({
+        variant: 'destructive',
+        title: 'Consentement requis',
+        description: 'Veuillez accepter la politique de confidentialité et confirmer votre âge.',
       });
       return;
     }
@@ -45,6 +56,8 @@ export function SubscriptionModal() {
         },
         body: JSON.stringify({
           email: email.trim(),
+          consent,
+          ageConfirmed: ageOk,
           preferences: {
             frequency: 'immediate',
             categories: ['all']
@@ -119,8 +132,36 @@ export function SubscriptionModal() {
                 />
               </div>
 
+              <div className="space-y-2 text-sm">
+                <label className="flex items-start gap-2">
+                  <input
+                    type="checkbox"
+                    className="mt-1"
+                    checked={consent}
+                    onChange={(e) => setConsent(e.target.checked)}
+                    disabled={isSubmitting}
+                    required
+                  />
+                  <span>
+                    J&apos;accepte que mon adresse email soit traitée pour recevoir la newsletter, conformément à la{' '}
+                    <a href="/politique-confidentialite" target="_blank" className="underline">politique de confidentialité</a>.
+                  </span>
+                </label>
+                <label className="flex items-start gap-2">
+                  <input
+                    type="checkbox"
+                    className="mt-1"
+                    checked={ageOk}
+                    onChange={(e) => setAgeOk(e.target.checked)}
+                    disabled={isSubmitting}
+                    required
+                  />
+                  <span>Je confirme avoir au moins 15 ans.</span>
+                </label>
+              </div>
+
               <DialogFooter>
-                <Button type="submit" disabled={isSubmitting}>
+                <Button type="submit" disabled={isSubmitting || !consent || !ageOk}>
                   {isSubmitting ? 'Abonnement en cours...' : 'S\'abonner'}
                 </Button>
               </DialogFooter>

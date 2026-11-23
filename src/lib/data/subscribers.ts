@@ -2,6 +2,7 @@
 
 import { Timestamp as AdminTimestamp } from 'firebase-admin/firestore';
 import type { Subscriber } from '../data-types';
+import { POLICY_VERSION } from '../validation-schemas';
 import { getDb } from './db';
 
 /**
@@ -53,12 +54,17 @@ export async function addSubscriber(
   const crypto = require('crypto');
   const unsubscribeToken = crypto.randomBytes(32).toString('hex');
 
+  const now = AdminTimestamp.now();
   const subscriberData = {
     email: email.toLowerCase(),
     name: name || '',
-    subscribedAt: AdminTimestamp.now(),
+    subscribedAt: now,
     status: 'active' as const,
     unsubscribeToken: unsubscribeToken,
+    // RGPD: proof of consent (a subscriber only reaches here after the API
+    // validated the consent + age checkboxes).
+    consentAt: now,
+    policyVersion: POLICY_VERSION,
     preferences: preferences || {},
   };
 
@@ -67,6 +73,7 @@ export async function addSubscriber(
   return {
     ...subscriberData,
     subscribedAt: subscriberData.subscribedAt.toDate().toISOString(),
+    consentAt: subscriberData.consentAt.toDate().toISOString(),
   };
 }
 

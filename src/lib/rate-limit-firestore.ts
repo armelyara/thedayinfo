@@ -3,7 +3,16 @@
 
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { getApp } from 'firebase-admin/app';
+import { createHash } from 'crypto';
 import { initializeFirebaseAdmin } from './auth';
+
+// RGPD data minimization: the identifier contains a raw IP (e.g. "login:1.2.3.4").
+// We never store it in clear — the Firestore document id is a salted SHA-256
+// hash, so the collection holds no raw IP addresses.
+function hashId(identifier: string): string {
+  const salt = process.env.RATE_LIMIT_SALT || 'thedayinfo-rl';
+  return createHash('sha256').update(`${salt}:${identifier}`).digest('hex');
+}
 
 /**
  * Vérifie si une requête dépasse la limite de taux (avec Firestore)
@@ -20,7 +29,7 @@ export async function checkRateLimitFirestore(
   try {
     await initializeFirebaseAdmin();
     const db = getFirestore(getApp(), 'named');
-    const rateLimitRef = db.collection('rateLimits').doc(identifier);
+    const rateLimitRef = db.collection('rateLimits').doc(hashId(identifier));
 
     const now = Timestamp.now();
 
@@ -82,7 +91,7 @@ export async function resetRateLimitFirestore(identifier: string): Promise<void>
   try {
     await initializeFirebaseAdmin();
     const db = getFirestore(getApp(), 'named');
-    await db.collection('rateLimits').doc(identifier).delete();
+    await db.collection('rateLimits').doc(hashId(identifier)).delete();
   } catch (error) {
     console.error('Erreur reset rate limit:', error);
   }
@@ -95,7 +104,7 @@ export async function getRateLimitStats(identifier: string): Promise<any> {
   try {
     await initializeFirebaseAdmin();
     const db = getFirestore(getApp(), 'named');
-    const doc = await db.collection('rateLimits').doc(identifier).get();
+    const doc = await db.collection('rateLimits').doc(hashId(identifier)).get();
 
     if (!doc.exists) {
       return null;
@@ -125,7 +134,7 @@ export async function banIdentifier(
     await initializeFirebaseAdmin();
     const db = getFirestore(getApp(), 'named');
 
-    await db.collection('rateLimits').doc(identifier).set({
+    await db.collection('rateLimits').doc(hashId(identifier)).set({
       count: 999999,
       resetTime: Timestamp.fromMillis(Date.now() + durationMs),
       lastAttempt: Timestamp.now(),

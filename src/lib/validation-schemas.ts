@@ -22,6 +22,9 @@ export const LoginSchema = z.object({
 // Subscriber Schemas
 // ============================================================================
 
+// Current privacy-policy version accepted at signup (proof of consent).
+export const POLICY_VERSION = '2026-11-23';
+
 export const SubscriberSchema = z.object({
   email: z
     .string()
@@ -34,6 +37,13 @@ export const SubscriberSchema = z.object({
     .max(100, 'Le nom est trop long')
     .trim()
     .optional(),
+  // RGPD: explicit consent and minimum-age confirmation are mandatory to subscribe.
+  consent: z.literal(true, {
+    errorMap: () => ({ message: 'Vous devez accepter la politique de confidentialité.' }),
+  }),
+  ageConfirmed: z.literal(true, {
+    errorMap: () => ({ message: 'Vous devez confirmer avoir au moins 15 ans.' }),
+  }),
   preferences: z
     .object({
       categories: z.array(z.string()).optional(),
