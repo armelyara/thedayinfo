@@ -3,6 +3,7 @@ import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { cn } from '@/lib/utils';
 import { ThemeProvider } from '@/components/layout/theme-provider';
+import { ScrollReveal } from '@/components/layout/scroll-reveal';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://thedayinfo.com'),
@@ -52,6 +53,7 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
+          <ScrollReveal />
           {children}
           <Toaster />
         </ThemeProvider>

@@ -41,7 +41,7 @@ export default async function HomePage() {
       {/* Hero Section */}
       <section className="flex h-[calc(100vh-80px)] min-h-[500px] w-full items-center justify-center bg-background text-center">
         <div className="container px-4 md:px-6">
-          <div className="mx-auto space-y-4">
+          <div className="mx-auto space-y-4" data-reveal>
             <h1 className="whitespace-nowrap text-4xl font-bold tracking-tighter text-foreground sm:text-5xl md:text-6xl lg:text-7xl">
               Initiative axée sur la recherche appliquée.
             </h1>
@@ -67,7 +67,7 @@ export default async function HomePage() {
       {featuredProjects.length > 0 && (
         <section id="projects" className="w-full py-12 md:py-24 lg:py-32 bg-muted/50">
           <div className="container px-4 md:px-6">
-            <div className="mb-12 text-center">
+            <div className="mb-12 text-center" data-reveal>
               <h2 className="text-3xl font-bold tracking-tighter sm:text-4xl">Projets</h2>
               <p className="mx-auto max-w-[700px] text-muted-foreground md:text-xl/relaxed">
                 De l'idée à la mise en production.
@@ -93,7 +93,7 @@ export default async function HomePage() {
       {recentArticles.length > 0 && (
         <section id="blog" className="w-full py-12 md:py-24 lg:py-32">
           <div className="container px-4 md:px-6">
-            <div className="mb-12 text-center">
+            <div className="mb-12 text-center" data-reveal>
               <h2 className="text-3xl font-bold tracking-tighter sm:text-4xl">Articles du blog</h2>
               <p className="mx-auto max-w-[700px] text-muted-foreground md:text-xl/relaxed">
                 Explorez mes réflexions et mes expériences.

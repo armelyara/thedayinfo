@@ -16,6 +16,7 @@ export function ProjectCard({ project }: { project: Project }) {
   const StatusIcon = statusConfig[project.status].icon;
 
   return (
+    <div data-reveal className="h-full">
     <Card className="flex h-full flex-col overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
       <CardHeader className="p-0">
         <Link href={`/projets/${project.slug}`} className="group block aspect-video relative overflow-hidden">
@@ -68,5 +69,6 @@ export function ProjectCard({ project }: { project: Project }) {
         </Link>
       </CardFooter>
     </Card>
+    </div>
   );
 }
