@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { getArticleBySlug, getProfile } from '@/lib/data-admin';
 import { stripCommentPII } from '@/lib/data/articles';
 import { SITE_URL, excerptFromHtml, articleJsonLd } from '@/lib/seo';
+import { looksLikeHtmlContent } from '@/lib/content-utils';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { CalendarDays, User } from 'lucide-react';
@@ -62,12 +63,6 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
   };
 }
 
-/** Returns true when the content is a self-contained HTML document (has script/style/html tags). */
-function isHtmlArticle(content: string): boolean {
-  if (!content) return false;
-  return /<script[\s>]/i.test(content) || /<style[\s>]/i.test(content) || /<html[\s>]/i.test(content);
-}
-
 export default async function ArticlePage({ params }: ArticlePageProps) {
   const { slug } = await params;
   const article = await getArticleBySlug(slug);
@@ -81,7 +76,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
 
   const displayTitle = article.title;
   const displayContent = article.content;
-  const htmlMode = isHtmlArticle(displayContent);
+  const htmlMode = looksLikeHtmlContent(displayContent);
 
   // Structured data (BlogPosting) for rich results
   const jsonLd = articleJsonLd(article);

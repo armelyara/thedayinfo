@@ -2,6 +2,7 @@
 
 import { Timestamp as AdminTimestamp } from 'firebase-admin/firestore';
 import type { Project } from '../data-types';
+import { slugify } from '../content-utils';
 import { getDb } from './db';
 
 /**
@@ -33,10 +34,7 @@ export async function saveProject(
     });
   } else {
     // Create new project
-    const baseSlug = projectData.title
-      .toLowerCase()
-      .replace(/\s+/g, '-')
-      .replace(/[^\w-]+/g, '');
+    const baseSlug = slugify(projectData.title);
 
     slug = baseSlug;
     let counter = 1;

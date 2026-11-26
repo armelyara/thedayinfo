@@ -3,6 +3,7 @@
 import { Timestamp as AdminTimestamp } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { randomUUID } from 'crypto';
+import { slugify } from '../content-utils';
 import type { Article, ArticleImage, Draft } from '../data-types';
 import { sendNewsletterNotification } from '../newsletter-service';
 import { getDb } from './db';
@@ -160,7 +161,7 @@ async function publishArticle(
     // =============================================================
     // CREATE MODE
     // =============================================================
-    slug = articleData.title.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]+/g, '');
+    slug = slugify(articleData.title);
 
     // Anti-duplicate logic for creation
     let counter = 1;
