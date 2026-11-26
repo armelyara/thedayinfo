@@ -53,3 +53,6 @@ src/lib/firebase-service-account.json
 *.md
 !README.md
 usr/
+
+# local marketing assets (showreels, renders) — never committed
+marketing/
