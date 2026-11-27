@@ -56,3 +56,6 @@ usr/
 
 # local marketing assets (showreels, renders) — never committed
 marketing/
+
+# Firebase admin credentials
+serviceAccount.json

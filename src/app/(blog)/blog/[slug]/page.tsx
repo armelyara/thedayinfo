@@ -36,17 +36,18 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
     return { title: 'Article introuvable', robots: { index: false, follow: false } };
   }
 
-  const description = excerptFromHtml(article.content);
+  const seoTitle = article.seoTitle?.trim() || article.title;
+  const description = article.metaDescription?.trim() || excerptFromHtml(article.content);
   const url = `${SITE_URL}/blog/${article.slug}`;
   const images = article.image?.src ? [{ url: article.image.src, alt: article.image.alt || article.title }] : undefined;
 
   return {
-    title: article.title,
+    title: seoTitle,
     description,
     alternates: { canonical: url },
     openGraph: {
       type: 'article',
-      title: article.title,
+      title: seoTitle,
       description,
       url,
       publishedTime: article.publishedAt,
@@ -56,7 +57,7 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
     },
     twitter: {
       card: 'summary_large_image',
-      title: article.title,
+      title: seoTitle,
       description,
       images: images?.map((i) => i.url),
     },

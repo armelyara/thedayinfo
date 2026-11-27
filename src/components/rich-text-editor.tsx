@@ -386,25 +386,18 @@ function Toolbar({
 
       <Sep />
 
-      {/* Headings */}
-      <Btn
-        onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
-        active={editor.isActive('heading', { level: 1 })}
-        label="Titre 1"
-      >
-        <Heading1 className="h-4 w-4" />
-      </Btn>
+      {/* Headings — start at H2: the page already renders the article title as the single H1. */}
       <Btn
         onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
         active={editor.isActive('heading', { level: 2 })}
-        label="Titre 2"
+        label="Titre (section)"
       >
         <Heading2 className="h-4 w-4" />
       </Btn>
       <Btn
         onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
         active={editor.isActive('heading', { level: 3 })}
-        label="Titre 3"
+        label="Sous-titre"
       >
         <Heading3 className="h-4 w-4" />
       </Btn>

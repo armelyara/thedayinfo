@@ -32,6 +32,8 @@ const formSchema = z.object({
     src: z.string().optional().default(''),
     alt: z.string().optional().default(''),
   }).optional().default({ src: '', alt: '' }),
+  seoTitle: z.string().optional(),
+  metaDescription: z.string().optional(),
   scheduledFor: z.date().optional().nullable(),
 });
 
@@ -69,6 +71,8 @@ export default function EditArticleForm({ item, isDraft }: EditArticleFormProps)
         src: item.image?.src || '',
         alt: item.image?.alt || '',
       },
+      seoTitle: item.seoTitle || '',
+      metaDescription: item.metaDescription || '',
       scheduledFor: item.scheduledFor ? new Date(item.scheduledFor) : null,
     },
   });

@@ -42,6 +42,8 @@ export type Article = {
     image: ArticleImage;
     content: string;
     content_en?: string; // Contenu en anglais (optionnel)
+    seoTitle?: string; // Balise <title> SEO (fallback = title)
+    metaDescription?: string; // Méta-description SEO (fallback = extrait du contenu)
     views: number;
     comments: Comment[];
     viewHistory: ViewHistory[];
@@ -74,6 +76,8 @@ export type Draft = {
     category: string;
     content: string;
     image?: Partial<ArticleImage>;
+    seoTitle?: string;
+    metaDescription?: string;
     scheduledFor?: string | Date | null; // Date de programmation
     lastSaved: string;
     createdAt: string;

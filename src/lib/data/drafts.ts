@@ -142,6 +142,8 @@ async function publishArticle(
         category: articleData.category,
         content: content,
         image: articleData.image,
+        seoTitle: articleData.seoTitle ?? '',
+        metaDescription: articleData.metaDescription ?? '',
 
         // 2. Update published date since this is a RE-PUBLICATION
         publishedAt: AdminTimestamp.fromDate(now),
@@ -281,6 +283,8 @@ async function saveAsDraftOrScheduled(draftData: Partial<Draft>): Promise<Draft>
       category: draftData.category || '',
       content,
       image: draftData.image || { src: '', alt: '' },
+      seoTitle: draftData.seoTitle ?? '',
+      metaDescription: draftData.metaDescription ?? '',
       status,
       lastSaved: AdminTimestamp.now(),
       createdAt: draftData.createdAt
@@ -309,6 +313,8 @@ async function saveAsDraftOrScheduled(draftData: Partial<Draft>): Promise<Draft>
       category: resultData.category,
       content: resultData.content,
       image: resultData.image,
+      seoTitle: resultData.seoTitle || '',
+      metaDescription: resultData.metaDescription || '',
       lastSaved: resultData.lastSaved.toDate().toISOString(),
       createdAt: resultData.createdAt.toDate().toISOString(),
       status: resultData.status,
@@ -344,6 +350,8 @@ export async function saveArticleAction(articleData: {
   category: string;
   content: string;
   image: { src: string; alt: string };
+  seoTitle?: string;
+  metaDescription?: string;
   scheduledFor?: string;
   actionType: 'draft' | 'publish' | 'schedule';
   id?: string; // L'ID du brouillon
@@ -356,6 +364,8 @@ export async function saveArticleAction(articleData: {
     category: articleData.category,
     content: articleData.content,
     image: articleData.image,
+    seoTitle: articleData.seoTitle ?? '',
+    metaDescription: articleData.metaDescription ?? '',
     scheduledFor: articleData.scheduledFor,
   };
 
@@ -426,6 +436,8 @@ export async function getDrafts(): Promise<Draft[]> {
       category: data.category,
       content: data.content,
       image: data.image,
+      seoTitle: data.seoTitle || '',
+      metaDescription: data.metaDescription || '',
       scheduledFor: data.scheduledFor ? data.scheduledFor.toDate().toISOString() : undefined,
       lastSaved: data.lastSaved?.toDate().toISOString() || new Date().toISOString(),
       createdAt: data.createdAt?.toDate().toISOString() || new Date().toISOString(),
@@ -452,6 +464,8 @@ export async function getDraft(id: string): Promise<Draft | null> {
     category: data.category,
     content: data.content,
     image: data.image,
+    seoTitle: data.seoTitle || '',
+    metaDescription: data.metaDescription || '',
     scheduledFor: data.scheduledFor ? data.scheduledFor.toDate().toISOString() : undefined,
     lastSaved: data.lastSaved?.toDate().toISOString() || new Date().toISOString(),
     createdAt: data.createdAt?.toDate().toISOString() || new Date().toISOString(),

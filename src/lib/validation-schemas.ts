@@ -109,6 +109,8 @@ export const DraftSchema = z.object({
     .string()
     .min(1, 'Le contenu est requis'),
   image: ArticleImageSchema,
+  seoTitle: z.string().max(70, 'Titre SEO trop long').optional(),
+  metaDescription: z.string().max(200, 'Méta-description trop longue').optional(),
   scheduledFor: z
     .string()
     .datetime('Date de publication invalide')

@@ -42,6 +42,8 @@ export function articleJsonLd(article: Article): Record<string, unknown> {
     author: {
       '@type': 'Person',
       name: article.author,
+      url: `${SITE_URL}/about`,
+      sameAs: ['https://github.com/armelyara'],
     },
     publisher: {
       '@type': 'Organization',

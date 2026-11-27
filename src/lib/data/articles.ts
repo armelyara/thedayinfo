@@ -36,6 +36,8 @@ function mapArticle(doc: DocumentSnapshot<DocumentData>): Article {
     status: data.status,
     image: data.image,
     content: data.content,
+    seoTitle: data.seoTitle || undefined,
+    metaDescription: data.metaDescription || undefined,
     views: data.views || 0,
     comments: data.comments || [],
     viewHistory: data.viewHistory

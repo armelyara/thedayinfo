@@ -248,6 +248,44 @@ export function ArticleFormFields({ form, htmlMode, toggleHtmlMode, contentPlace
           </FormItem>
         )}
       />
+
+      <div className="rounded-lg border p-4 space-y-4">
+        <p className="text-sm font-medium">SEO (optionnel)</p>
+        <FormField
+          control={form.control}
+          name="seoTitle"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Titre SEO</FormLabel>
+              <FormControl>
+                <Input placeholder="Laisser vide = titre de l'article" {...field} value={field.value ?? ''} />
+              </FormControl>
+              <FormDescription>Ce qui s'affiche dans l'onglet et sur Google (~60 caractères).</FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="metaDescription"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Méta-description</FormLabel>
+              <FormControl>
+                <textarea
+                  {...field}
+                  value={field.value ?? ''}
+                  placeholder="Laisser vide = extrait automatique du contenu"
+                  className="w-full min-h-[80px] rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-y"
+                  maxLength={200}
+                />
+              </FormControl>
+              <FormDescription>Le résumé affiché sous le titre dans Google (~150-160 caractères).</FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      </div>
     </>
   );
 }

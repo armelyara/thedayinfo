@@ -8,10 +8,10 @@ import { ScrollReveal } from '@/components/layout/scroll-reveal';
 export const metadata: Metadata = {
   metadataBase: new URL('https://thedayinfo.com'),
   title: {
-    default: 'The Day Info — Recherche appliquée',
+    default: 'The Day Info — IA, développement et recherche appliquée',
     template: '%s | The Day Info',
   },
-  description: "Initiative pour les développeurs axée sur la recherche appliquée",
+  description: "Une initiative qui identifie des problèmes concrets et publie les solutions conçues, de l'idée à la mise en production.",
   alternates: {
     canonical: '/',
   },
