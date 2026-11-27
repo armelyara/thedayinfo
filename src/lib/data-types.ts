@@ -93,6 +93,8 @@ export type Project = {
     description_en?: string; // Description courte en anglais
     fullDescription: string; // Description complète pour /projets/[slug]
     fullDescription_en?: string; // Description complète en anglais
+    seoTitle?: string; // Balise <title> SEO (fallback = title)
+    metaDescription?: string; // Méta-description SEO (fallback = description)
     image: ArticleImage;
     technologies: string[]; // ["Next.js", "Firebase", "TensorFlow"]
     status: 'terminé' | 'en-cours' | 'maintenance';

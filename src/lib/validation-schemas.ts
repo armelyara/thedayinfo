@@ -159,5 +159,7 @@ export const ProjectSchema = z.object({
   githubUrl: z.string().optional(),
   demoUrl: z.string().optional(),
   blogArticleSlug: z.string().optional(),
+  seoTitle: z.string().optional(),
+  metaDescription: z.string().optional(),
 });
 

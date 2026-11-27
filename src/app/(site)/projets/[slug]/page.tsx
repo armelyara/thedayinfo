@@ -24,23 +24,25 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   }
 
   const url = `${SITE_URL}/projets/${project.slug}`;
+  const seoTitle = project.seoTitle?.trim() || project.title;
+  const description = project.metaDescription?.trim() || project.description;
   const images = project.image?.src ? [{ url: project.image.src, alt: project.image.alt || project.title }] : undefined;
 
   return {
-    title: project.title,
-    description: project.description,
+    title: seoTitle,
+    description,
     alternates: { canonical: url },
     openGraph: {
       type: 'article',
-      title: project.title,
-      description: project.description,
+      title: seoTitle,
+      description,
       url,
       images,
     },
     twitter: {
       card: 'summary_large_image',
-      title: project.title,
-      description: project.description,
+      title: seoTitle,
+      description,
       images: images?.map((i) => i.url),
     },
   };

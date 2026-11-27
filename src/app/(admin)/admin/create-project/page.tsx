@@ -14,6 +14,7 @@ import { ImageUpload } from '@/components/ui/image-upload';
 import { saveProjectAction } from './actions';
 import Link from 'next/link';
 import { Textarea } from '@/components/ui/textarea';
+import { RichTextEditor } from '@/components/rich-text-editor';
 
 const formSchema = z.object({
   title: z.string().min(5, { message: 'Le titre doit comporter au moins 5 caractères.' }),
@@ -30,6 +31,8 @@ const formSchema = z.object({
   githubUrl: z.string().url({ message: "Veuillez entrer une URL valide." }).optional().or(z.literal('')),
   demoUrl: z.string().url({ message: "Veuillez entrer une URL valide." }).optional().or(z.literal('')),
   blogArticleSlug: z.string().optional(),
+  seoTitle: z.string().optional(),
+  metaDescription: z.string().optional(),
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -52,6 +55,8 @@ export default function CreateProjectPage() {
       githubUrl: '',
       demoUrl: '',
       blogArticleSlug: '',
+      seoTitle: '',
+      metaDescription: '',
     },
   });
 
@@ -158,13 +163,50 @@ export default function CreateProjectPage() {
                 <FormItem>
                   <FormLabel>Description complète</FormLabel>
                   <FormControl>
-                    <Textarea placeholder="Décrivez votre projet en détail ici..." {...field} rows={10} />
+                    <RichTextEditor
+                      value={field.value}
+                      onChange={field.onChange}
+                      placeholder="Décrivez votre projet en détail ici..."
+                      height={400}
+                    />
                   </FormControl>
-                  <FormDescription>Cette description apparaîtra sur la page de détail du projet. Vous pouvez utiliser du HTML simple.</FormDescription>
+                  <FormDescription>Cette description apparaîtra sur la page de détail du projet. Utilisez les boutons Titre (H2/H3) pour structurer : Problème, Solution, Technologies, Résultats.</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
             />
+
+            <div className="rounded-lg border p-4 space-y-4">
+              <p className="text-sm font-medium">SEO (optionnel)</p>
+              <FormField
+                control={form.control}
+                name="seoTitle"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Titre SEO</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Laisser vide = titre du projet" {...field} value={field.value ?? ''} />
+                    </FormControl>
+                    <FormDescription>Ce qui s'affiche dans l'onglet et sur Google (~60 caractères).</FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="metaDescription"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Méta-description</FormLabel>
+                    <FormControl>
+                      <Textarea placeholder="Laisser vide = description courte du projet" {...field} value={field.value ?? ''} rows={3} maxLength={200} />
+                    </FormControl>
+                    <FormDescription>Le résumé affiché sous le titre dans Google (~150-160 caractères).</FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
 
             <FormField
               control={form.control}

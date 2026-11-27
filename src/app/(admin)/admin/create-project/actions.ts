@@ -21,6 +21,8 @@ const projectSchema = z.object({
   githubUrl: z.string().optional(),
   demoUrl: z.string().optional(),
   blogArticleSlug: z.string().optional(),
+  seoTitle: z.string().optional(),
+  metaDescription: z.string().optional(),
 });
 
 type ProjectData = Omit<Project, 'slug' | 'createdAt' | 'updatedAt'>;
