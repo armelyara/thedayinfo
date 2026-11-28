@@ -2,7 +2,9 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Image from 'next/image';
-import { getArticleBySlug, getProfile } from '@/lib/data-admin';
+import { getArticleBySlug, getProfile, getProjects } from '@/lib/data-admin';
+import Link from 'next/link';
+import { FolderGit2, ArrowRight } from 'lucide-react';
 import { stripCommentPII } from '@/lib/data/articles';
 import { SITE_URL, excerptFromHtml, articleJsonLd } from '@/lib/seo';
 import { looksLikeHtmlContent } from '@/lib/content-utils';
@@ -85,6 +87,14 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
   // Never ship commenter emails (PII) to the browser.
   const publicComments = await stripCommentPII(article.comments || []);
 
+  // Internal linking: reciprocal link to the project this article documents
+  // (the project page already links here via blogArticleSlug). Keyword-rich
+  // anchor = the project name — strengthens the blog↔project topical cluster.
+  const projects = await getProjects().catch(() => []);
+  const relatedProject = Array.isArray(projects)
+    ? projects.find((p) => p.blogArticleSlug === article.slug) || null
+    : null;
+
   // Utiliser la photo du profil si l'auteur est "Armel Yara"
   const authorAvatar = article.author === 'Armel Yara' && profile?.imageUrl
     ? profile.imageUrl
@@ -106,6 +116,17 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
 
         {/* Standard engagement section below the article */}
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
+          {relatedProject && (
+            <Link href={`/projets/${relatedProject.slug}`} className="group flex items-center gap-3 rounded-lg border p-4 transition-colors hover:border-primary">
+              <FolderGit2 className="h-5 w-5 shrink-0 text-primary" />
+              <span className="flex-1">
+                <span className="block text-sm text-muted-foreground">Projet associé</span>
+                <span className="font-semibold transition-colors group-hover:text-primary">{relatedProject.title}</span>
+              </span>
+              <ArrowRight className="h-4 w-4 text-primary transition-transform group-hover:translate-x-1" />
+            </Link>
+          )}
+
           <AiSummary articleContent={displayContent} />
 
           <RelatedContent
@@ -191,6 +212,17 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
       <SanitizedContent content={displayContent} className="mb-12" />
 
       <section className="space-y-12">
+        {relatedProject && (
+          <Link href={`/projets/${relatedProject.slug}`} className="group flex items-center gap-3 rounded-lg border p-4 transition-colors hover:border-primary">
+            <FolderGit2 className="h-5 w-5 shrink-0 text-primary" />
+            <span className="flex-1">
+              <span className="block text-sm text-muted-foreground">Projet associé</span>
+              <span className="font-semibold transition-colors group-hover:text-primary">{relatedProject.title}</span>
+            </span>
+            <ArrowRight className="h-4 w-4 text-primary transition-transform group-hover:translate-x-1" />
+          </Link>
+        )}
+
         <AiSummary articleContent={displayContent} />
 
         <RelatedContent
