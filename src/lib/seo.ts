@@ -28,7 +28,7 @@ export function excerptFromHtml(html: string, maxLength = 160): string {
   return `${truncated.slice(0, lastSpace > 0 ? lastSpace : maxLength).trimEnd()}…`;
 }
 
-/** JSON-LD BlogPosting for an article page. Returned as a plain object, serialize before injecting. */
+/** JSON-LD BlogPosting*/
 export function articleJsonLd(article: Article): Record<string, unknown> {
   const url = `${SITE_URL}/blog/${article.slug}`;
   return {
@@ -80,7 +80,7 @@ export function organizationJsonLd(): Record<string, unknown> {
   };
 }
 
-/** JSON-LD for a project page (CreativeWork). */
+/** JSON-LD for a project page*/
 export function projectJsonLd(project: Project): Record<string, unknown> {
   const url = `${SITE_URL}/projets/${project.slug}`;
   return {

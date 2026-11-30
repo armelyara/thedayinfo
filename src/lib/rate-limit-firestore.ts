@@ -6,20 +6,19 @@ import { getApp } from 'firebase-admin/app';
 import { createHash } from 'crypto';
 import { initializeFirebaseAdmin } from './auth';
 
-// RGPD data minimization: the identifier contains a raw IP (e.g. "login:1.2.3.4").
-// We never store it in clear — the Firestore document id is a salted SHA-256
-// hash, so the collection holds no raw IP addresses.
+// RGPD data minimization
+
 function hashId(identifier: string): string {
   const salt = process.env.RATE_LIMIT_SALT || 'thedayinfo-rl';
   return createHash('sha256').update(`${salt}:${identifier}`).digest('hex');
 }
 
 /**
- * Vérifie si une requête dépasse la limite de taux (avec Firestore)
- * @param identifier Identifiant unique (ex: "login:192.168.1.1")
- * @param limit Nombre maximum de requêtes autorisées
- * @param windowMs Fenêtre de temps en millisecondes
- * @returns Object avec { allowed: boolean, retryAfter: number }
+ * Check if a request exceeds the rate limit
+ * @param identifier unique identifier (ex: "login:192.168.1.1")
+ * @param limit  autorized requests number
+ * @param windowMs  time window in milliseconds
+ * @returns Object with { allowed: boolean, retryAfter: number }
  */
 export async function checkRateLimitFirestore(
   identifier: string,
@@ -33,14 +32,13 @@ export async function checkRateLimitFirestore(
 
     const now = Timestamp.now();
 
-    // Transaction pour garantir la cohérence
+    // Transaction to guarantee consistency
     const result = await db.runTransaction(async (transaction) => {
       const doc = await transaction.get(rateLimitRef);
       const data = doc.data();
 
-      // Si pas de données ou fenêtre expirée
+      // If no data or window expired
       if (!data || data.resetTime.toMillis() < Date.now()) {
-        // Supprimer l'ancien document si expiré, puis créer une nouvelle entrée
         if (doc.exists) {
           transaction.delete(rateLimitRef);
         }
