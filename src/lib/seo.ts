@@ -1,12 +1,12 @@
 import type { Article, Project } from './data-types';
 
-/** Canonical production origin (no trailing slash, non-www). Mirrors metadataBase. */
+/** Canonical production origin*/
 export const SITE_URL = 'https://thedayinfo.com';
 
 export const SITE_NAME = 'The Day Info';
 export const SITE_DESCRIPTION = 'Initiative axée sur la recherche appliquée : IA, développement logiciel et solutions technologiques.';
 
-/** Strips HTML tags (and script/style blocks) to plain text for descriptions. */
+/** HTML tags*/
 export function stripHtmlToText(html: string): string {
   if (!html) return '';
   return html
@@ -19,7 +19,7 @@ export function stripHtmlToText(html: string): string {
     .trim();
 }
 
-/** Builds a meta-description-length excerpt (default 160 chars) from HTML content. */
+/** Builds a meta-description-length */
 export function excerptFromHtml(html: string, maxLength = 160): string {
   const text = stripHtmlToText(html);
   if (text.length <= maxLength) return text;

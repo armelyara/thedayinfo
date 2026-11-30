@@ -1,8 +1,8 @@
 // src/lib/social-config.ts
 
 /**
- * Configuration des liens sociaux et informations du site
- * Centralisé pour faciliter la maintenance
+ * Setting social media links and site information
+ * Centralized for easy maintenance
  */
 
 export const socialLinks = {
