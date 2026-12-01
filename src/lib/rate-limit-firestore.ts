@@ -51,11 +51,11 @@ export async function checkRateLimitFirestore(
         return { allowed: true, retryAfter: 0 };
       }
 
-      // Si la limite est atteinte
+      // If the limit is reached
       if (data.count >= limit) {
         const retryAfter = Math.ceil((data.resetTime.toMillis() - Date.now()) / 1000);
 
-        // Enregistrer la tentative bloquée
+        // Record the blocked attempt
         transaction.update(rateLimitRef, {
           lastAttempt: now,
           blockedAttempts: (data.blockedAttempts || 0) + 1
@@ -64,7 +64,7 @@ export async function checkRateLimitFirestore(
         return { allowed: false, retryAfter };
       }
 
-      // Incrémenter le compteur
+      // Increment the counter
       transaction.update(rateLimitRef, {
         count: data.count + 1,
         lastAttempt: now
@@ -77,13 +77,12 @@ export async function checkRateLimitFirestore(
 
   } catch (error) {
     console.error('Erreur rate limiting Firestore:', error);
-    // En cas d'erreur, on bloque par défaut pour éviter les abus
     return { allowed: false, retryAfter: 300 };
   }
 }
 
 /**
- * Réinitialise le rate limit pour un identifiant
+ * Reset the rate limit for an identifier
  */
 export async function resetRateLimitFirestore(identifier: string): Promise<void> {
   try {
@@ -96,7 +95,7 @@ export async function resetRateLimitFirestore(identifier: string): Promise<void>
 }
 
 /**
- * Obtient les statistiques de rate limiting pour un identifiant
+ * Get the rate limit statistics for an identifier
  */
 export async function getRateLimitStats(identifier: string): Promise<any> {
   try {
@@ -122,11 +121,11 @@ export async function getRateLimitStats(identifier: string): Promise<any> {
 }
 
 /**
- * Bannir une IP manuellement
+ * Manually ban an identifier
  */
 export async function banIdentifier(
   identifier: string,
-  durationMs: number = 24 * 60 * 60 * 1000 // 24h par défaut
+  durationMs: number = 24 * 60 * 60 * 1000
 ): Promise<void> {
   try {
     await initializeFirebaseAdmin();
