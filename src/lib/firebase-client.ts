@@ -32,7 +32,6 @@ if (typeof window === 'undefined' && process.env.FIREBASE_WEBAPP_CONFIG) {
   }
 }
 
-// CORRECTION : Ajout des types explicites pour éviter l'erreur "implicitly has an 'any' type"
 let app: FirebaseApp | undefined;
 let db: Firestore | undefined;
 let auth: Auth | undefined;
@@ -40,11 +39,9 @@ let storage: FirebaseStorage | undefined;
 
 const isValidConfig = firebaseConfig?.apiKey && firebaseConfig?.projectId;
 
-// MODIFICATION MAJEURE : On a retiré "isBrowser" de la condition
-// Next.js a besoin de Firebase sur le serveur pour le SSR
+// Next.js need Firebase on the server for the SSR
 if (isValidConfig) {
   try {
-    // Singleton : On réutilise l'app si elle existe déjà
     app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
     db = getFirestore(app, 'named');
     auth = getAuth(app);
@@ -53,7 +50,6 @@ if (isValidConfig) {
     console.error('Erreur initialisation Firebase:', e);
   }
 } else {
-  // Warning seulement en dev pour ne pas polluer les logs de build
   if (process.env.NODE_ENV !== 'production' && !process.env.IS_BUILD) {
     console.warn('⚠️ Config Firebase manquante ou incomplète');
     console.warn('Config reçue:', {

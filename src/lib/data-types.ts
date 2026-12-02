@@ -1,7 +1,7 @@
 // src/lib/data-types.ts
 
-// Ce fichier contient uniquement les définitions de types partagées
-// pour éviter les importations circulaires ou l'inclusion de code serveur/client non désiré.
+// This file contains only the type definitions
+// to avoid circular imports or the inclusion of unwanted server/client code.
 
 export type Profile = {
     name: string;
@@ -14,7 +14,7 @@ export type Comment = {
     author: string;
     text: string;
     avatar: string;
-    email?: string; // Email of the subscriber who posted the comment — server-side only, stripped from public responses (PII)
+    email?: string;
     parentId?: number | null;
     likes?: number;
 };
@@ -34,20 +34,20 @@ export type ArticleImage = {
 export type Article = {
     slug: string;
     title: string;
-    title_en?: string; // Titre en anglais (optionnel)
+    title_en?: string;
     author: string;
     category: string;
     publishedAt: string;
-    status: 'published'; // Un article publié est toujours 'published'
+    status: 'published';
     image: ArticleImage;
     content: string;
-    content_en?: string; // Contenu en anglais (optionnel)
-    seoTitle?: string; // Balise <title> SEO (fallback = title)
-    metaDescription?: string; // Méta-description SEO (fallback = extrait du contenu)
+    content_en?: string;
+    seoTitle?: string;
+    metaDescription?: string;
     views: number;
     comments: Comment[];
     viewHistory: ViewHistory[];
-    scheduledFor?: string | null; // Pour référence, mais n'affecte pas le statut
+    scheduledFor?: string | null;
 };
 
 export type Category = {
@@ -60,9 +60,9 @@ export type Subscriber = {
     name?: string;
     subscribedAt: string;
     status: 'active' | 'inactive' | 'unsubscribed';
-    unsubscribeToken?: string; // ← Ajouter ce champ
-    consentAt?: string; // Horodatage du consentement (preuve RGPD)
-    policyVersion?: string; // Version de la politique acceptée
+    unsubscribeToken?: string;
+    consentAt?: string;
+    policyVersion?: string;
     preferences?: {
         frequency: 'daily' | 'weekly' | 'monthly' | 'immediate';
         categories: string[];
@@ -70,7 +70,7 @@ export type Subscriber = {
 };
 
 export type Draft = {
-    id: string; // ID du document dans la collection 'drafts'
+    id: string;
     title: string;
     author: string;
     category: string;
@@ -78,31 +78,31 @@ export type Draft = {
     image?: Partial<ArticleImage>;
     seoTitle?: string;
     metaDescription?: string;
-    scheduledFor?: string | Date | null; // Date de programmation
+    scheduledFor?: string | Date | null;
     lastSaved: string;
     createdAt: string;
-    status: 'draft' | 'scheduled'; // Statut au sein des brouillons
+    status: 'draft' | 'scheduled';
     originalArticleSlug?: string;
 };
 
 export type Project = {
     slug: string;
     title: string;
-    title_en?: string; // Titre en anglais
-    description: string; // Description courte pour la card
-    description_en?: string; // Description courte en anglais
-    fullDescription: string; // Description complète pour /projets/[slug]
-    fullDescription_en?: string; // Description complète en anglais
-    seoTitle?: string; // Balise <title> SEO (fallback = title)
-    metaDescription?: string; // Méta-description SEO (fallback = description)
+    title_en?: string;
+    description: string;
+    description_en?: string;
+    fullDescription: string;
+    fullDescription_en?: string;
+    seoTitle?: string;
+    metaDescription?: string;
     image: ArticleImage;
-    technologies: string[]; // ["Next.js", "Firebase", "TensorFlow"]
+    technologies: string[];
     status: 'terminé' | 'en-cours' | 'maintenance';
-    startDate: string; // "2025-01"
-    endDate?: string; // optionnel
-    githubUrl?: string; // optionnel
-    demoUrl?: string; // optionnel
-    blogArticleSlug?: string; // lien vers article détaillé dans le blog
-    createdAt: string; // ISODate string
-    updatedAt: string; // ISODate string
+    startDate: string;
+    endDate?: string;
+    githubUrl?: string;
+    demoUrl?: string;
+    blogArticleSlug?: string;
+    createdAt: string;
+    updatedAt: string;
 };

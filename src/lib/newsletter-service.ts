@@ -14,10 +14,10 @@ function escapeHtml(text: string): string {
 }
 
 /**
- * Envoie une notification par email aux abonnés actifs concernant un nouvel article ou une mise à jour.
- * @param article L'objet article concerné.
- * @param allSubscribers La liste de tous les abonnés.
- * @param isUpdate Indique s'il s'agit d'une mise à jour d'un article existant.
+ * Sending an email notification to active subscribers about a new article or an update.
+ * @param article The article object concerned.
+ * @param allSubscribers The list of all subscribers.
+ * @param isUpdate Indicates if it is an update of an existing article.
  */
 export async function sendNewsletterNotification(
   article: Article,
@@ -35,12 +35,12 @@ export async function sendNewsletterNotification(
 
   // Initialize Resend at runtime, not at module load time
   const resend = new Resend(process.env.RESEND_API_KEY);
-  
+
   if (!article || !article.title || !article.slug) {
     console.error("Données de l'article invalides pour la newsletter.");
     return;
   }
-  
+
   try {
     const activeSubscribers = allSubscribers.filter(sub => sub.status === 'active');
 
@@ -49,19 +49,18 @@ export async function sendNewsletterNotification(
       return;
     }
 
-    const subject = isUpdate 
+    const subject = isUpdate
       ? `📝 Article mis à jour : ${article.title}`
       : `📰 Nouvel article : ${article.title}`;
 
     const articleUrl = `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/blog/${article.slug}`;
 
     // Physical postal address is legally required in marketing-class email
-    // (CAN-SPAM; EU best practice). Set NEWSLETTER_POSTAL_ADDRESS in apphosting.yaml.
     const postalAddress = process.env.NEWSLETTER_POSTAL_ADDRESS || 'The Day Info — [adresse postale à configurer]';
 
-    // Créer un email personnalisé pour CHAQUE subscriber avec son propre token
+    // Create an email for each subscriber with his own token
     const emailPromises = activeSubscribers.map(subscriber => {
-      // Lien de désabonnement unique avec le token du subscriber
+      // Unsubscribe link with the subscriber's token
       const unsubscribeUrl = `${process.env.NEXT_PUBLIC_SITE_URL}/unsubscribe?email=${encodeURIComponent(subscriber.email)}&token=${subscriber.unsubscribeToken}`;
 
       const safeTitle = escapeHtml(article.title);
@@ -97,10 +96,10 @@ export async function sendNewsletterNotification(
                       ${isUpdate ? '📝 Article mis à jour' : '✨ Nouvel article'} par <strong>${safeAuthor}</strong>
                   </p>
                   <p style="color: #555; line-height: 1.8;">
-                      ${isUpdate 
-                        ? 'Un article que vous pourriez avoir lu a été mis à jour avec de nouvelles informations.'
-                        : 'Un nouvel article vient d\'être publié sur The Day Info.'
-                      } 
+                      ${isUpdate
+          ? 'Un article que vous pourriez avoir lu a été mis à jour avec de nouvelles informations.'
+          : 'Un nouvel article vient d\'être publié sur The Day Info.'
+        } 
                       Cliquez sur le lien ci-dessous pour le lire.
                   </p>
                   <a href="${articleUrl}" class="btn">
@@ -125,10 +124,10 @@ export async function sendNewsletterNotification(
 
       ${isUpdate ? 'Article mis à jour' : 'Nouvel article'} par ${article.author}
 
-      ${isUpdate 
-        ? 'Un article que vous pourriez avoir lu a été mis à jour avec de nouvelles informations.'
-        : 'Un nouvel article vient d\'être publié sur The Day Info.'
-      }
+      ${isUpdate
+          ? 'Un article que vous pourriez avoir lu a été mis à jour avec de nouvelles informations.'
+          : 'Un nouvel article vient d\'être publié sur The Day Info.'
+        }
 
       Lire l'article : ${articleUrl}
 
@@ -148,12 +147,12 @@ export async function sendNewsletterNotification(
     });
 
     const results = await Promise.allSettled(emailPromises);
-    
+
     const successful = results.filter(result => result.status === 'fulfilled').length;
     const failed = results.filter(result => result.status === 'rejected').length;
 
     console.log(`Newsletter envoyée: ${successful} succès, ${failed} échecs.`);
-    
+
     return {
       message: `Newsletter envoyée à ${successful} abonnés.`,
       successful,
