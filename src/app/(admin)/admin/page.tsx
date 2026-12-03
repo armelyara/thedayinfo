@@ -21,7 +21,8 @@ import {
   FolderGit2,
   Link2,
   Check,
-  Search
+  Search,
+  BookOpen
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
@@ -353,6 +354,20 @@ export default function AdminDashboard() {
               </CardTitle>
               <CardDescription>
                 Accédez à vos articles en cours
+              </CardDescription>
+            </CardHeader>
+          </Link>
+        </Card>
+
+        <Card className="cursor-pointer hover:shadow-md transition-shadow">
+          <Link href="/admin/reflexions">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <BookOpen className="w-5 h-5" />
+                Gérer les Réflexions
+              </CardTitle>
+              <CardDescription>
+                Publiez des essais à télécharger en PDF
               </CardDescription>
             </CardHeader>
           </Link>

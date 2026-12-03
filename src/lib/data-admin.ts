@@ -39,5 +39,7 @@ export {
 
 export {
   getPublications,
+  getAdminPublications,
   getPublicationBySlug,
+  savePublication,
 } from './data/publications';
