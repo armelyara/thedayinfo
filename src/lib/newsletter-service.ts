@@ -55,8 +55,11 @@ export async function sendNewsletterNotification(
 
     const articleUrl = `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/blog/${article.slug}`;
 
-    // Physical postal address is legally required in marketing-class email
-    const postalAddress = process.env.NEWSLETTER_POSTAL_ADDRESS || 'The Day Info — [adresse postale à configurer]';
+    // Sender identification shown in the email footer. A postal address can be
+    // set via NEWSLETTER_POSTAL_ADDRESS; otherwise fall back to the contact email.
+    const postalAddress = process.env.NEWSLETTER_POSTAL_ADDRESS
+      ? `The Day Info — ${process.env.NEWSLETTER_POSTAL_ADDRESS}`
+      : 'The Day Info — armelyara@thedayinfo.com';
 
     // Create an email for each subscriber with his own token
     const emailPromises = activeSubscribers.map(subscriber => {

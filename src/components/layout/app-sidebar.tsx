@@ -86,6 +86,7 @@ function CategoryList({ categories }: { categories: Category[] }) {
 const categoryIcons: { [key: string]: keyof typeof Lucide } = {
     Technologie: 'Cpu',
     Actualité: 'Newspaper',
+    Réflexion: 'Lightbulb',
 };
 
 function AuthorProfile() {

@@ -66,6 +66,10 @@ export default function AdvancedStatsPage() {
       label: "Actualité",
       color: "hsl(var(--secondary))",
     },
+    Réflexion: {
+      label: "Réflexion",
+      color: "hsl(var(--accent))",
+    },
   }), []);
 
 
