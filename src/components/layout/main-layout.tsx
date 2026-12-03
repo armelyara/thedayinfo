@@ -20,7 +20,6 @@ type Category = {
 export const categories: Category[] = [
   { name: 'Technologie', slug: 'technologie' },
   { name: 'Actualité', slug: 'actualite' },
-  { name: 'Réflexion', slug: 'reflexion' },
 ];
 
 export function MainLayout({ children }: { children: React.ReactNode }) {

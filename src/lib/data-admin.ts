@@ -36,3 +36,8 @@ export {
   getArticlesByCategory,
   searchArticles,
 } from './data/articles';
+
+export {
+  getPublications,
+  getPublicationBySlug,
+} from './data/publications';

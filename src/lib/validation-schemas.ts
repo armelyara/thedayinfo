@@ -53,6 +53,21 @@ export const SubscriberSchema = z.object({
 });
 
 // ============================================================================
+// Publication download (email-gated) Schema
+// ============================================================================
+
+export const DownloadRequestSchema = z.object({
+  email: z.string().email('Adresse email invalide').toLowerCase().trim(),
+  name: z.string().max(100, 'Le nom est trop long').trim().optional(),
+  consent: z.literal(true, {
+    errorMap: () => ({ message: 'Vous devez accepter la politique de confidentialité.' }),
+  }),
+  ageConfirmed: z.literal(true, {
+    errorMap: () => ({ message: 'Vous devez confirmer avoir au moins 15 ans.' }),
+  }),
+});
+
+// ============================================================================
 // Comment Schemas
 // ============================================================================
 

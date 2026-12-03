@@ -39,6 +39,14 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Publications (downloadable essays/PDFs):
+    // - Public Read: status == 'published'
+    // - Admin Write
+    match /publications/{slug} {
+      allow read: if isAdmin() || resource.data.status == 'published';
+      allow create, update, delete: if isAdmin();
+    }
+
     // Site Config (Profile):
     // - Public Read
     // - Admin Write

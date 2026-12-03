@@ -31,6 +31,18 @@ export type ArticleImage = {
     aiHint?: string;
 };
 
+export type Publication = {
+    slug: string;
+    title: string;
+    author: string;
+    description: string;
+    coverImage: ArticleImage;
+    pdfUrl: string;
+    fileSize?: number;
+    publishedAt: string;
+    status: 'published' | 'draft';
+};
+
 export type Article = {
     slug: string;
     title: string;
