@@ -32,7 +32,7 @@
   ],
   "firestore": [
     {
-      "target": "named",
+      "database": "named",
       "source": "firestore.rules",
       "indexes": "firestore.indexes.json"
     }
