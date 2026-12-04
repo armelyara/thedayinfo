@@ -1,0 +1,130 @@
+'use server';
+
+import { getStorage } from 'firebase-admin/storage';
+import { randomUUID } from 'crypto';
+import { initializeFirebaseAdmin } from '../auth';
+import type { Publication } from '../data-types';
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/**
+ * Builds a self-contained, print-optimized HTML document for a Réflexion.
+ * The body content already contains absolute Firebase Storage image URLs
+ * (the editor uploads images to Storage), which the renderer is allowed to fetch.
+ */
+export async function buildPrintHtml(pub: Pick<Publication, 'title' | 'author' | 'content'>): Promise<string> {
+  return `<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>${escapeHtml(pub.title)}</title>
+<style>
+  @page { size: A4; margin: 2.2cm 2cm; }
+  html { font-family: "DejaVu Serif", Georgia, serif; font-size: 11.5pt; line-height: 1.55; color: #1a1a1a; }
+  h1, h2, h3 { font-family: "DejaVu Sans", Arial, sans-serif; line-height: 1.25; }
+  h1 { font-size: 22pt; margin: 0 0 4pt; }
+  h2 { font-size: 15pt; margin: 18pt 0 6pt; }
+  h3 { font-size: 12.5pt; margin: 14pt 0 4pt; }
+  p { margin: 0 0 9pt; text-align: justify; }
+  img { max-width: 100%; height: auto; display: block; margin: 10pt auto; }
+  figure { margin: 10pt 0; }
+  figcaption { font-size: 9.5pt; color: #666; text-align: center; }
+  table { border-collapse: collapse; width: 100%; margin: 10pt 0; font-size: 10pt; }
+  td, th { border: 1px solid #ccc; padding: 5pt; vertical-align: top; }
+  blockquote { margin: 10pt 0; padding-left: 12pt; border-left: 3px solid #E78D38; color: #444; font-style: italic; }
+  .doc-header { border-bottom: 2px solid #E78D38; padding-bottom: 10pt; margin-bottom: 16pt; }
+  .doc-author { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 10.5pt; color: #666; margin: 0; }
+</style>
+</head>
+<body>
+  <header class="doc-header">
+    <h1>${escapeHtml(pub.title)}</h1>
+    <p class="doc-author">Par ${escapeHtml(pub.author)}</p>
+  </header>
+  <main>${pub.content}</main>
+</body>
+</html>`;
+}
+
+function bucketName(): string | undefined {
+  for (const raw of [process.env.FIREBASE_WEBAPP_CONFIG, process.env.FIREBASE_CONFIG]) {
+    if (!raw) continue;
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed.storageBucket) return parsed.storageBucket;
+    } catch {
+      // try next source
+    }
+  }
+  return process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
+}
+
+// Cloud Run requires an OIDC identity token when the service is deployed with
+// --no-allow-unauthenticated. On GCP the token is available from the metadata
+// server; locally it is not, so this is best-effort (the shared secret is the
+// primary gate either way).
+async function getIdentityToken(audience: string): Promise<string | null> {
+  try {
+    const res = await fetch(
+      `http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity?audience=${encodeURIComponent(audience)}`,
+      { headers: { 'Metadata-Flavor': 'Google' } }
+    );
+    return res.ok ? await res.text() : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Sends the print HTML to the Cloud Run PDF service, then stores the returned
+ * PDF in Firebase Storage. Returns the download URL and byte size.
+ * Throws on any failure so the caller can decide how to handle it.
+ */
+export async function generateAndStorePdf(slug: string, html: string): Promise<{ url: string; size: number }> {
+  const serviceUrl = process.env.RENDER_SERVICE_URL;
+  const token = process.env.RENDER_API_TOKEN;
+  if (!serviceUrl || !token) {
+    throw new Error('RENDER_SERVICE_URL / RENDER_API_TOKEN non configurés');
+  }
+
+  const endpoint = `${serviceUrl.replace(/\/$/, '')}/render`;
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    'X-Render-Token': token,
+  };
+  const idToken = await getIdentityToken(serviceUrl);
+  if (idToken) headers['Authorization'] = `Bearer ${idToken}`;
+
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ html, base_url: process.env.NEXT_PUBLIC_SITE_URL || 'https://thedayinfo.com' }),
+  });
+  if (!res.ok) {
+    throw new Error(`Service PDF: HTTP ${res.status}`);
+  }
+
+  const buffer = Buffer.from(await res.arrayBuffer());
+
+  const bucket = bucketName();
+  if (!bucket) throw new Error('Storage bucket introuvable');
+  await initializeFirebaseAdmin();
+
+  const path = `publications/${slug}/${slug}.pdf`;
+  const downloadToken = randomUUID();
+  await getStorage().bucket(bucket).file(path).save(buffer, {
+    metadata: {
+      contentType: 'application/pdf',
+      metadata: { firebaseStorageDownloadTokens: downloadToken },
+    },
+  });
+
+  const url = `https://firebasestorage.googleapis.com/v0/b/${bucket}/o/${encodeURIComponent(path)}?alt=media&token=${downloadToken}`;
+  return { url, size: buffer.length };
+}

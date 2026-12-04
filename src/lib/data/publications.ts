@@ -13,8 +13,9 @@ function mapPublication(doc: DocumentSnapshot<DocumentData>): Publication {
     title: data.title,
     author: data.author,
     description: data.description,
+    content: data.content ?? '',
     coverImage: data.coverImage,
-    pdfUrl: data.pdfUrl,
+    pdfUrl: data.pdfUrl ?? '',
     fileSize: data.fileSize,
     publishedAt: data.publishedAt?.toDate?.().toISOString?.() ?? data.publishedAt,
     status: data.status,
@@ -51,8 +52,9 @@ type PublicationInput = {
   title: string;
   author: string;
   description: string;
+  content: string;
   coverImage: ArticleImage;
-  pdfUrl: string;
+  pdfUrl?: string;
   fileSize?: number;
   status: 'published' | 'draft';
 };
@@ -70,18 +72,23 @@ export async function savePublication(data: PublicationInput): Promise<Publicati
     counter++;
   }
 
-  const payload = {
+  await collection.doc(slug).set({
     title: data.title,
     author: data.author,
     description: data.description,
+    content: data.content,
     coverImage: data.coverImage,
-    pdfUrl: data.pdfUrl,
+    pdfUrl: data.pdfUrl ?? '',
     fileSize: data.fileSize ?? null,
     publishedAt: AdminTimestamp.now(),
     status: data.status,
-  };
+  });
 
-  await collection.doc(slug).set(payload);
   const created = await collection.doc(slug).get();
   return mapPublication(created);
+}
+
+export async function updatePublicationPdf(slug: string, pdfUrl: string, fileSize: number): Promise<void> {
+  const db = await getDb();
+  await db.collection('publications').doc(slug).update({ pdfUrl, fileSize });
 }

@@ -36,6 +36,7 @@ export type Publication = {
     title: string;
     author: string;
     description: string;
+    content: string;
     coverImage: ArticleImage;
     pdfUrl: string;
     fileSize?: number;

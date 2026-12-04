@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ImageUpload } from '@/components/ui/image-upload';
+import { RichTextEditor } from '@/components/rich-text-editor';
 import { useToast } from '@/hooks/use-toast';
 import { initializeFirebaseClient } from '@/lib/firebase-client';
 import { getStorage, ref as storageRef, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
@@ -22,6 +23,7 @@ export default function CreatePublicationPage() {
   const [title, setTitle] = useState('');
   const [author, setAuthor] = useState('Armel Yara');
   const [description, setDescription] = useState('');
+  const [content, setContent] = useState('');
   const [cover, setCover] = useState<{ src: string; alt: string } | null>(null);
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [status, setStatus] = useState<'published' | 'draft'>('published');
@@ -45,23 +47,34 @@ export default function CreatePublicationPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title || !author || !description || !cover?.src || !pdfFile) {
-      toast({ title: 'Champs manquants', description: 'Titre, auteur, description, couverture et PDF sont requis.', variant: 'destructive' });
+    if (!title || !author || !description || !content || !cover?.src) {
+      toast({ title: 'Champs manquants', description: 'Titre, auteur, résumé, contenu et couverture sont requis.', variant: 'destructive' });
       return;
     }
     setIsSaving(true);
     try {
-      const { url, size } = await uploadPdf(pdfFile);
-      const publication = await savePublicationAction({
+      // Optional manual PDF overrides the automatic generation.
+      let manualPdf: { url: string; size: number } | null = null;
+      if (pdfFile) {
+        manualPdf = await uploadPdf(pdfFile);
+      }
+
+      const result = await savePublicationAction({
         title,
         author,
         description,
+        content,
         coverImage: { src: cover.src, alt: title },
-        pdfUrl: url,
-        fileSize: size,
+        pdfUrl: manualPdf?.url ?? '',
+        fileSize: manualPdf?.size,
         status,
       });
-      toast({ title: 'Publication enregistrée', description: `/reflexions/${publication.slug}` });
+
+      if (result.warning) {
+        toast({ title: 'Enregistré avec un avertissement', description: result.warning });
+      } else {
+        toast({ title: 'Publication enregistrée', description: `/reflexions/${result.publication.slug}` });
+      }
       router.push('/admin/reflexions');
     } catch (err) {
       toast({
@@ -75,7 +88,7 @@ export default function CreatePublicationPage() {
   };
 
   return (
-    <div className="container mx-auto max-w-2xl px-4 py-8">
+    <div className="container mx-auto max-w-3xl px-4 py-8">
       <Link href="/admin/reflexions" className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="h-4 w-4" />
         Retour aux Réflexions
@@ -95,8 +108,16 @@ export default function CreatePublicationPage() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="description">Résumé (affiché sur la page, pas le texte complet)</Label>
-          <Textarea id="description" rows={5} value={description} onChange={(e) => setDescription(e.target.value)} required />
+          <Label htmlFor="description">Résumé (accroche affichée sur la page)</Label>
+          <Textarea id="description" rows={4} value={description} onChange={(e) => setDescription(e.target.value)} required />
+        </div>
+
+        <div className="space-y-2">
+          <Label>Contenu de la Réflexion</Label>
+          <p className="text-sm text-muted-foreground">
+            Le PDF téléchargeable est généré automatiquement à partir de ce contenu.
+          </p>
+          <RichTextEditor value={content} onChange={setContent} placeholder="Écrivez votre Réflexion..." />
         </div>
 
         <div className="space-y-2">
@@ -105,13 +126,13 @@ export default function CreatePublicationPage() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="pdf">Fichier PDF</Label>
+          <Label htmlFor="pdf">PDF manuel (facultatif — remplace la génération automatique)</Label>
           <label
             htmlFor="pdf"
             className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border/60 p-4 text-sm text-muted-foreground hover:border-primary/50"
           >
             {pdfFile ? <FileText className="h-4 w-4" /> : <Upload className="h-4 w-4" />}
-            {pdfFile ? pdfFile.name : 'Choisir un PDF'}
+            {pdfFile ? pdfFile.name : 'Choisir un PDF (optionnel)'}
           </label>
           <input
             id="pdf"
@@ -137,7 +158,7 @@ export default function CreatePublicationPage() {
 
         <Button type="submit" className="w-full" disabled={isSaving}>
           <Save className="mr-2 h-4 w-4" />
-          {isSaving ? (progress > 0 && progress < 100 ? `Téléversement ${progress}%` : 'Enregistrement...') : 'Enregistrer'}
+          {isSaving ? (progress > 0 && progress < 100 ? `Téléversement ${progress}%` : 'Enregistrement et génération du PDF...') : 'Enregistrer'}
         </Button>
       </form>
     </div>

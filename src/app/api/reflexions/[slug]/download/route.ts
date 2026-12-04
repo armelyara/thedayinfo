@@ -28,7 +28,7 @@ export async function POST(
     }
 
     const publication = await getPublicationBySlug(params.slug);
-    if (!publication || publication.status !== 'published') {
+    if (!publication || publication.status !== 'published' || !publication.pdfUrl) {
       return NextResponse.json({ error: 'Publication introuvable' }, { status: 404 });
     }
 

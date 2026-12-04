@@ -42,4 +42,5 @@ export {
   getAdminPublications,
   getPublicationBySlug,
   savePublication,
+  updatePublicationPdf,
 } from './data/publications';

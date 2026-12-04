@@ -61,7 +61,11 @@ export default async function PublicationPage({ params }: PageProps) {
 
           <div className="mt-8 max-w-md">
             <h2 className="mb-3 text-lg font-semibold">Télécharger le PDF</h2>
-            <DownloadRequestForm slug={publication.slug} />
+            {publication.pdfUrl ? (
+              <DownloadRequestForm slug={publication.slug} />
+            ) : (
+              <p className="text-sm text-muted-foreground">Le PDF est en cours de préparation.</p>
+            )}
           </div>
         </div>
       </div>
