@@ -20,7 +20,7 @@ export default async function ReflexionsPage() {
       <header className="mb-8">
         <h1 className="text-3xl font-bold">Réflexions</h1>
         <p className="mt-2 text-muted-foreground">
-          Des essais à lire au calme, à télécharger en PDF.
+          Des analyses pour prendre du recul sur l'actualité.
         </p>
       </header>
 
