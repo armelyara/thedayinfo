@@ -4,11 +4,12 @@ import { z } from 'zod';
 import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/auth';
-import { savePublication, updatePublicationPdf } from '@/lib/data-admin';
+import { savePublication, updatePublicationPdf, getPublicationBySlug } from '@/lib/data-admin';
 import { buildPrintHtml, generateAndStorePdf } from '@/lib/pdf/render-reflexion';
 import type { Publication } from '@/lib/data-types';
 
 const publicationSchema = z.object({
+  slug: z.string().optional(),
   title: z.string().min(3, 'Le titre est requis.'),
   author: z.string().min(1, "L'auteur est requis."),
   description: z.string().min(10, 'Le résumé est trop court.'),
@@ -39,6 +40,7 @@ export async function savePublicationAction(data: unknown): Promise<SaveResult> 
   const manualPdf = Boolean(parsed.pdfUrl && parsed.pdfUrl.length > 0);
 
   const publication = await savePublication({
+    slug: parsed.slug,
     title: parsed.title,
     author: parsed.author,
     description: parsed.description,
@@ -71,4 +73,13 @@ export async function savePublicationAction(data: unknown): Promise<SaveResult> 
   revalidatePath('/reflexions');
   revalidatePath('/admin/reflexions');
   return { publication, pdfGenerated, warning };
+}
+
+export async function getReflexion(slug: string): Promise<Publication | null> {
+  const session = (await cookies()).get('session')?.value;
+  const admin = await requireAdmin(session);
+  if (!admin) {
+    throw new Error('Non autorisé');
+  }
+  return getPublicationBySlug(slug);
 }

@@ -31,23 +31,27 @@ export async function buildPrintHtml(pub: Pick<Publication, 'title' | 'author' |
 <meta charset="utf-8">
 <title>${escapeHtml(pub.title)}</title>
 <style>
-  @page { size: A4; margin: 2.2cm 2cm; }
-  html { font-family: "DejaVu Serif", Georgia, serif; font-size: 11.5pt; line-height: 1.55; color: #1a1a1a; }
-  h1, h2, h3 { font-family: "DejaVu Sans", Arial, sans-serif; line-height: 1.25; }
+  @page { size: A4; margin: 2cm 2.2cm; @bottom-center { content: counter(page); font-family: "Liberation Sans", Arial, sans-serif; font-size: 9pt; color: #999; } }
+  /* The cover fills the whole first page, edge to edge, with no page number. */
+  @page :first { margin: 0; @bottom-center { content: none; } }
+  body { margin: 0; }
+  main { counter-reset: page 1; }
+  html { font-family: "Liberation Serif", "Times New Roman", Times, serif; font-size: 11.5pt; line-height: 1.5; color: #1a1a1a; }
+  h1, h2, h3 { font-family: "Liberation Sans", Arial, sans-serif; line-height: 1.25; }
   h1 { font-size: 22pt; margin: 0 0 4pt; }
   h2 { font-size: 15pt; margin: 18pt 0 6pt; }
   h3 { font-size: 12.5pt; margin: 14pt 0 4pt; }
-  p { margin: 0 0 9pt; text-align: justify; }
-  img { max-width: 100%; height: auto; display: block; margin: 10pt auto; }
+  p { margin: 0 0 9pt; text-align: justify; hyphens: auto; }
+  main img { max-width: 100%; height: auto; display: block; margin: 10pt auto; }
   figure { margin: 10pt 0; }
   figcaption { font-size: 9.5pt; color: #666; text-align: center; }
   table { border-collapse: collapse; width: 100%; margin: 10pt 0; font-size: 10pt; }
   td, th { border: 1px solid #ccc; padding: 5pt; vertical-align: top; }
-  blockquote { margin: 10pt 0; padding-left: 12pt; border-left: 3px solid #E78D38; color: #444; font-style: italic; }
+  blockquote { margin: 14pt 0; padding: 12pt 16pt; background: #faf3ea; border-left: 3px solid #E78D38; color: #333; font-style: italic; }
   .cover { page-break-after: always; }
-  .cover img { width: 100%; height: auto; margin: 0; }
-  .cover--text { text-align: center; padding-top: 6cm; border-bottom: none; }
-  .doc-author { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 10.5pt; color: #666; margin: 4pt 0 0; }
+  .cover img { display: block; width: 21cm; height: 29.7cm; object-fit: cover; margin: 0; }
+  .cover--text { text-align: center; padding-top: 10cm; }
+  .doc-author { font-family: "Liberation Sans", Arial, sans-serif; font-size: 10.5pt; color: #666; margin: 4pt 0 0; }
 </style>
 </head>
 <body>

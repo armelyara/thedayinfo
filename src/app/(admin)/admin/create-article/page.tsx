@@ -9,12 +9,12 @@ import { Form } from '@/components/ui/form';
 import { looksLikeHtmlContent } from '@/lib/content-utils';
 import { ArticleFormFields } from '@/components/admin/article-form-fields';
 import { useToast } from '@/hooks/use-toast';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Save, Send, Clock, AlertTriangle, ArrowLeft } from 'lucide-react';
 import { useAutoSave } from '@/hooks/use-auto-save';
 import { SaveStatus } from '@/components/admin/save-status';
 import { saveDraftActionServer, saveArticleAction } from './action';
-import { savePublicationAction } from '../create-publication/actions';
+import { savePublicationAction, getReflexion } from '../create-publication/actions';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import Link from 'next/link';
@@ -40,11 +40,13 @@ type FormData = z.infer<typeof formSchema>;
 export default function CreateArticlePage() {
   const { toast } = useToast();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [lastSaved, setLastSaved] = useState<string>();
   const [isSaving, setIsSaving] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(true);
   const [currentDraftId, setCurrentDraftId] = useState<string>();
   const [showPublishConfirm, setShowPublishConfirm] = useState(false);
+  const [editingReflexionSlug, setEditingReflexionSlug] = useState<string>();
   const [htmlMode, setHtmlMode] = useState(
     () => typeof window !== 'undefined' && localStorage.getItem('article_html_mode') === 'true'
   );
@@ -121,6 +123,31 @@ export default function CreateArticlePage() {
   useEffect(() => {
     const restoreLastSession = async () => {
       try {
+        // Edit mode: a ?reflexion=<slug> param loads an existing Réflexion into
+        // the editor instead of restoring a blog draft.
+        const editSlug = searchParams.get('reflexion');
+        if (editSlug) {
+          const pub = await getReflexion(editSlug);
+          if (pub) {
+            form.reset({
+              title: pub.title,
+              author: pub.author,
+              category: 'Réflexion',
+              content: pub.content || '',
+              image: pub.coverImage || { src: '', alt: '' },
+              metaDescription: pub.description || '',
+            });
+            if (looksLikeHtmlContent(pub.content || '')) {
+              setHtmlMode(true);
+              localStorage.setItem('article_html_mode', 'true');
+            }
+            setEditingReflexionSlug(editSlug);
+            setHasUnsavedChanges(false);
+            toast({ title: 'Réflexion chargée', description: 'Modifiez puis republiez pour régénérer le PDF.' });
+          }
+          return;
+        }
+
         const sessionDraftId = localStorage.getItem('current_editing_draft_id');
 
         if (sessionDraftId) {
@@ -279,6 +306,7 @@ export default function CreateArticlePage() {
       }
       try {
         const result = await savePublicationAction({
+          slug: editingReflexionSlug,
           title: values.title,
           author: values.author,
           description: values.metaDescription,
@@ -292,9 +320,9 @@ export default function CreateArticlePage() {
         toast(
           result.warning
             ? { title: 'Réflexion enregistrée', description: result.warning }
-            : { title: 'Réflexion publiée', description: 'Le PDF a été généré.' }
+            : { title: editingReflexionSlug ? 'Réflexion mise à jour' : 'Réflexion publiée', description: 'Le PDF a été régénéré.' }
         );
-        router.push(`/reflexions/${result.publication.slug}`);
+        router.push('/admin/reflexions');
       } catch (error) {
         toast({ variant: 'destructive', title: 'Erreur', description: error instanceof Error ? error.message : 'Publication impossible.' });
       } finally {

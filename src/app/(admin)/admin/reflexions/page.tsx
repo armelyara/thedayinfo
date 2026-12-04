@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowLeft, PlusCircle, ExternalLink } from 'lucide-react';
+import { ArrowLeft, PlusCircle, ExternalLink, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getAdminPublications } from '@/lib/data-admin';
 
@@ -43,13 +43,21 @@ export default async function AdminReflexionsPage() {
                   {p.status === 'published' ? 'Publié' : 'Brouillon'} · {p.author}
                 </p>
               </div>
-              <Link
-                href={`/reflexions/${p.slug}`}
-                className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-                target="_blank"
-              >
-                Voir <ExternalLink className="h-3.5 w-3.5" />
-              </Link>
+              <div className="flex items-center gap-3">
+                <Link
+                  href={`/admin/create-article?reflexion=${p.slug}`}
+                  className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
+                >
+                  <Pencil className="h-3.5 w-3.5" /> Modifier
+                </Link>
+                <Link
+                  href={`/reflexions/${p.slug}`}
+                  className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+                  target="_blank"
+                >
+                  Voir <ExternalLink className="h-3.5 w-3.5" />
+                </Link>
+              </div>
             </li>
           ))}
         </ul>

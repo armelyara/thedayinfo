@@ -49,6 +49,7 @@ export async function getPublicationBySlug(slug: string): Promise<Publication | 
 }
 
 type PublicationInput = {
+  slug?: string;
   title: string;
   author: string;
   description: string;
@@ -62,6 +63,26 @@ type PublicationInput = {
 export async function savePublication(data: PublicationInput): Promise<Publication> {
   const db = await getDb();
   const collection = db.collection('publications');
+
+  // Edit mode: update the existing document in place, keeping its slug, its
+  // original publish date, and its current PDF unless a new one is provided.
+  if (data.slug) {
+    const ref = collection.doc(data.slug);
+    const snap = await ref.get();
+    const base = snap.exists ? (snap.data() as DocumentData) : {};
+    await ref.set({
+      title: data.title,
+      author: data.author,
+      description: data.description,
+      content: data.content,
+      coverImage: data.coverImage,
+      pdfUrl: data.pdfUrl ?? base.pdfUrl ?? '',
+      fileSize: data.fileSize ?? base.fileSize ?? null,
+      publishedAt: base.publishedAt ?? AdminTimestamp.now(),
+      status: data.status,
+    });
+    return mapPublication(await ref.get());
+  }
 
   // Derive a unique slug from the title (append a counter on collision).
   let slug = slugify(data.title);
