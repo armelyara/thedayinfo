@@ -79,6 +79,7 @@ export function ArticleFormFields({ form, htmlMode, toggleHtmlMode, contentPlace
                     {category.name}
                   </SelectItem>
                 ))}
+                <SelectItem value="Réflexion">Réflexion</SelectItem>
               </SelectContent>
             </Select>
             <FormMessage />

@@ -87,16 +87,16 @@ async function getIdentityToken(audience: string): Promise<string | null> {
  * Throws on any failure so the caller can decide how to handle it.
  */
 export async function generateAndStorePdf(slug: string, html: string): Promise<{ url: string; size: number }> {
-  const serviceUrl = process.env.RENDER_SERVICE_URL;
-  const token = process.env.RENDER_API_TOKEN;
+  const serviceUrl = process.env.PDF_SERVICE_URL;
+  const token = process.env.PDF_SERVICE_TOKEN;
   if (!serviceUrl || !token) {
-    throw new Error('RENDER_SERVICE_URL / RENDER_API_TOKEN non configurés');
+    throw new Error('PDF_SERVICE_URL / PDF_SERVICE_TOKEN non configurés');
   }
 
   const endpoint = `${serviceUrl.replace(/\/$/, '')}/render`;
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    'X-Render-Token': token,
+    'X-PDF-Token': token,
   };
   const idToken = await getIdentityToken(serviceUrl);
   if (idToken) headers['Authorization'] = `Bearer ${idToken}`;

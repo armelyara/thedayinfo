@@ -9,10 +9,10 @@ env:
     secret: GEMINI_API_KEY
   - variable: NEXT_PUBLIC_SITE_URL
     value: https://thedayinfo.com
-  - variable: RENDER_SERVICE_URL
-    value: "[CLOUD_RUN_PDF_SERVICE_URL]"
-  - variable: RENDER_API_TOKEN
-    secret: RENDER_API_TOKEN
+  - variable: PDF_SERVICE_URL
+    value: "https://thedayinfo-pdf-renderer-102278776623.us-central1.run.app"
+  - variable: PDF_SERVICE_TOKEN
+    secret: PDF_SERVICE_TOKEN
   - variable: ADMIN_UIDS
     value: "1QicacPDa8UPXA8AhNXDBDMG6r52"
   - variable: ADMIN_EMAILS

@@ -14,6 +14,7 @@ import { Save, Send, Clock, AlertTriangle, ArrowLeft } from 'lucide-react';
 import { useAutoSave } from '@/hooks/use-auto-save';
 import { SaveStatus } from '@/components/admin/save-status';
 import { saveDraftActionServer, saveArticleAction } from './action';
+import { savePublicationAction } from '../create-publication/actions';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import Link from 'next/link';
@@ -73,6 +74,7 @@ export default function CreateArticlePage() {
 
   const watchedValues = form.watch();
   const scheduledDate = form.watch('scheduledFor');
+  const isReflexion = watchedValues.category === 'Réflexion';
 
   const onSave = useCallback(async (data: FormData) => {
     if (!data.title) return;
@@ -257,6 +259,50 @@ export default function CreateArticlePage() {
       return;
     }
 
+    // Réflexion: a separate pillar, not a blog article. Publishing sends the
+    // content to the PDF microservice and stores it in the publications section.
+    if (values.category === 'Réflexion' && actionType !== 'draft') {
+      if (actionType === 'schedule') {
+        toast({ variant: 'destructive', title: 'Non disponible', description: "La programmation n'est pas disponible pour les Réflexions." });
+        setIsSaving(false);
+        return;
+      }
+      if (!values.image?.src) {
+        toast({ variant: 'destructive', title: 'Couverture requise', description: 'Ajoutez une image de couverture pour la Réflexion.' });
+        setIsSaving(false);
+        return;
+      }
+      if (!values.metaDescription || values.metaDescription.trim().length < 10) {
+        toast({ variant: 'destructive', title: 'Résumé requis', description: 'Renseignez la méta-description : elle sert de résumé sur la page.' });
+        setIsSaving(false);
+        return;
+      }
+      try {
+        const result = await savePublicationAction({
+          title: values.title,
+          author: values.author,
+          description: values.metaDescription,
+          content: values.content,
+          coverImage: { src: values.image.src, alt: values.image.alt || values.title },
+          status: 'published',
+        });
+        setHasUnsavedChanges(false);
+        localStorage.removeItem('current_editing_draft_id');
+        localStorage.removeItem('article_html_mode');
+        toast(
+          result.warning
+            ? { title: 'Réflexion enregistrée', description: result.warning }
+            : { title: 'Réflexion publiée', description: 'Le PDF a été généré.' }
+        );
+        router.push(`/reflexions/${result.publication.slug}`);
+      } catch (error) {
+        toast({ variant: 'destructive', title: 'Erreur', description: error instanceof Error ? error.message : 'Publication impossible.' });
+      } finally {
+        setIsSaving(false);
+      }
+      return;
+    }
+
     try {
       const articleData = {
         id: currentDraftId,
@@ -331,7 +377,7 @@ export default function CreateArticlePage() {
         <Alert className="mb-6 border-orange-200 bg-orange-50 dark:bg-orange-900/20 dark:border-orange-500/30">
           <AlertTriangle className="h-4 w-4" />
           <AlertDescription className="flex items-center justify-between">
-            <span>Cette action publiera l'article immédiatement et enverra un email à tous vos abonnés.</span>
+            <span>{isReflexion ? 'Cette action publiera la Réflexion et générera le PDF téléchargeable.' : "Cette action publiera l'article immédiatement et enverra un email à tous vos abonnés."}</span>
             <div className="flex gap-2 ml-4">
               <Button size="sm" variant="outline" onClick={() => setShowPublishConfirm(false)}>
                 Annuler
@@ -340,6 +386,14 @@ export default function CreateArticlePage() {
                 {isSaving ? 'Publication...' : 'Confirmer Publication'}
               </Button>
             </div>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {isReflexion && (
+        <Alert className="mb-6 border-primary/30">
+          <AlertDescription>
+            Mode Réflexion : à la publication, le contenu devient un PDF téléchargeable publié dans la section Réflexions. Pas d'email aux abonnés, pas d'article de blog. La couverture et la méta-description (résumé) sont requises.
           </AlertDescription>
         </Alert>
       )}

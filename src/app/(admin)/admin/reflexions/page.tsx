@@ -18,7 +18,7 @@ export default async function AdminReflexionsPage() {
 
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-bold">Réflexions</h1>
-        <Link href="/admin/create-publication">
+        <Link href="/admin/create-article">
           <Button className="flex items-center gap-2">
             <PlusCircle className="h-4 w-4" />
             Nouvelle Réflexion
