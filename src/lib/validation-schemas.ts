@@ -53,18 +53,25 @@ export const SubscriberSchema = z.object({
 });
 
 // ============================================================================
-// Publication download (email-gated) Schema
+// Publication download - OTP flow Schemas
 // ============================================================================
 
-export const DownloadRequestSchema = z.object({
+// Step 1: request a one-time code. Email + mandatory RGPD consents only
+// (no name is collected).
+export const RequestCodeSchema = z.object({
   email: z.string().email('Adresse email invalide').toLowerCase().trim(),
-  name: z.string().max(100, 'Le nom est trop long').trim().optional(),
   consent: z.literal(true, {
     errorMap: () => ({ message: 'Vous devez accepter la politique de confidentialité.' }),
   }),
   ageConfirmed: z.literal(true, {
     errorMap: () => ({ message: 'Vous devez confirmer avoir au moins 15 ans.' }),
   }),
+});
+
+// Step 2: verify the 6-digit code emailed to the reader.
+export const VerifyCodeSchema = z.object({
+  email: z.string().email('Adresse email invalide').toLowerCase().trim(),
+  code: z.string().regex(/^\d{6}$/, 'Code à 6 chiffres invalide'),
 });
 
 // ============================================================================
@@ -177,4 +184,3 @@ export const ProjectSchema = z.object({
   seoTitle: z.string().optional(),
   metaDescription: z.string().optional(),
 });
-

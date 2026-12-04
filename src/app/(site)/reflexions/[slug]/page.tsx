@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { cookies } from 'next/headers';
 import Image from 'next/image';
+import { Download } from 'lucide-react';
 import { getPublicationBySlug } from '@/lib/data-admin';
 import { DownloadRequestForm } from '@/components/reflexions/download-request-form';
+import { verifyVisitorToken, VISITOR_COOKIE } from '@/lib/visitor-session';
 import { SITE_URL } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
-export const revalidate = 300;
 
 type PageProps = { params: Promise<{ slug: string }> };
 
@@ -36,6 +38,11 @@ export default async function PublicationPage({ params }: PageProps) {
     notFound();
   }
 
+  // A returning reader who already verified their email carries a signed cookie;
+  // show them a direct download button instead of the OTP form.
+  const cookieStore = await cookies();
+  const authorized = verifyVisitorToken(cookieStore.get(VISITOR_COOKIE)?.value) !== null;
+
   return (
     <div className="container mx-auto max-w-screen-lg px-4 py-10">
       <div className="grid gap-8 md:grid-cols-[300px_1fr] md:gap-12">
@@ -61,8 +68,18 @@ export default async function PublicationPage({ params }: PageProps) {
 
           <div className="mt-8 max-w-md">
             <h2 className="mb-3 text-lg font-semibold">Télécharger le PDF</h2>
-            {publication.pdfUrl ? (
-              <DownloadRequestForm slug={publication.slug} />
+            {publication.pdfPath ? (
+              authorized ? (
+                <a
+                  href={`/api/reflexions/${publication.slug}/file`}
+                  className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-5 py-3 font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+                >
+                  <Download className="h-4 w-4" />
+                  Télécharger le PDF
+                </a>
+              ) : (
+                <DownloadRequestForm slug={publication.slug} />
+              )
             ) : (
               <p className="text-sm text-muted-foreground">Le PDF est en cours de préparation.</p>
             )}

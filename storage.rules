@@ -2,15 +2,18 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    
+
     // Helper function
     function isAdmin() {
       return request.auth != null && request.auth.token.admin == true;
     }
 
     match /{allPaths=**} {
-      // Allow public read for all images (blog, projects, assets)
-      allow read: if true;
+      // Public read for images (blog, projects, editor uploads) EXCEPT the
+      // publications/ tree, which holds gated PDFs served only through the
+      // server download API (the Admin SDK bypasses these rules). No public
+      // URL to a publication PDF ever exists.
+      allow read: if !allPaths.matches('publications/.*');
       // Only admin can upload/delete
       allow write: if isAdmin();
     }

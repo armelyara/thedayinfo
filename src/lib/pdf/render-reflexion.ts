@@ -1,7 +1,6 @@
 'use server';
 
 import { getStorage } from 'firebase-admin/storage';
-import { randomUUID } from 'crypto';
 import { initializeFirebaseAdmin } from '../auth';
 import type { Publication } from '../data-types';
 
@@ -92,10 +91,10 @@ async function getIdentityToken(audience: string): Promise<string | null> {
 
 /**
  * Sends the print HTML to the Cloud Run PDF service, then stores the returned
- * PDF in Firebase Storage. Returns the download URL and byte size.
- * Throws on any failure so the caller can decide how to handle it.
+ * PDF privately in Firebase Storage. Returns the storage object path and byte
+ * size. Throws on any failure so the caller can decide how to handle it.
  */
-export async function generateAndStorePdf(slug: string, html: string): Promise<{ url: string; size: number }> {
+export async function generateAndStorePdf(slug: string, html: string): Promise<{ path: string; size: number }> {
   const serviceUrl = process.env.PDF_SERVICE_URL;
   const token = process.env.PDF_SERVICE_TOKEN;
   if (!serviceUrl || !token) {
@@ -125,15 +124,25 @@ export async function generateAndStorePdf(slug: string, html: string): Promise<{
   if (!bucket) throw new Error('Storage bucket introuvable');
   await initializeFirebaseAdmin();
 
+  // Store the PDF WITHOUT a public download token: the file stays private and
+  // is only ever served through the gated /api/reflexions/[slug]/file route
+  // (the Admin SDK bypasses Storage rules). No shareable URL is ever exposed.
   const path = `publications/${slug}/${slug}.pdf`;
-  const downloadToken = randomUUID();
   await getStorage().bucket(bucket).file(path).save(buffer, {
-    metadata: {
-      contentType: 'application/pdf',
-      metadata: { firebaseStorageDownloadTokens: downloadToken },
-    },
+    metadata: { contentType: 'application/pdf' },
   });
 
-  const url = `https://firebasestorage.googleapis.com/v0/b/${bucket}/o/${encodeURIComponent(path)}?alt=media&token=${downloadToken}`;
-  return { url, size: buffer.length };
+  return { path, size: buffer.length };
+}
+
+/**
+ * Reads the stored private PDF bytes for a publication. Used by the gated
+ * download route to stream the file to an authorized visitor.
+ */
+export async function readStoredPdf(path: string): Promise<Buffer> {
+  const bucket = bucketName();
+  if (!bucket) throw new Error('Storage bucket introuvable');
+  await initializeFirebaseAdmin();
+  const [buffer] = await getStorage().bucket(bucket).file(path).download();
+  return buffer;
 }

@@ -15,7 +15,10 @@ function mapPublication(doc: DocumentSnapshot<DocumentData>): Publication {
     description: data.description,
     content: data.content ?? '',
     coverImage: data.coverImage,
-    pdfUrl: data.pdfUrl ?? '',
+    // Storage object path of the private PDF. Older docs stored a public
+    // `pdfUrl`; it is intentionally ignored so a legacy public link never
+    // flows through the new gated download route (re-save regenerates it).
+    pdfPath: data.pdfPath ?? '',
     fileSize: data.fileSize,
     publishedAt: data.publishedAt?.toDate?.().toISOString?.() ?? data.publishedAt,
     status: data.status,
@@ -55,7 +58,7 @@ type PublicationInput = {
   description: string;
   content: string;
   coverImage: ArticleImage;
-  pdfUrl?: string;
+  pdfPath?: string;
   fileSize?: number;
   status: 'published' | 'draft';
 };
@@ -76,7 +79,7 @@ export async function savePublication(data: PublicationInput): Promise<Publicati
       description: data.description,
       content: data.content,
       coverImage: data.coverImage,
-      pdfUrl: data.pdfUrl ?? base.pdfUrl ?? '',
+      pdfPath: data.pdfPath ?? base.pdfPath ?? '',
       fileSize: data.fileSize ?? base.fileSize ?? null,
       publishedAt: base.publishedAt ?? AdminTimestamp.now(),
       status: data.status,
@@ -99,7 +102,7 @@ export async function savePublication(data: PublicationInput): Promise<Publicati
     description: data.description,
     content: data.content,
     coverImage: data.coverImage,
-    pdfUrl: data.pdfUrl ?? '',
+    pdfPath: data.pdfPath ?? '',
     fileSize: data.fileSize ?? null,
     publishedAt: AdminTimestamp.now(),
     status: data.status,
@@ -109,7 +112,7 @@ export async function savePublication(data: PublicationInput): Promise<Publicati
   return mapPublication(created);
 }
 
-export async function updatePublicationPdf(slug: string, pdfUrl: string, fileSize: number): Promise<void> {
+export async function updatePublicationPdf(slug: string, pdfPath: string, fileSize: number): Promise<void> {
   const db = await getDb();
-  await db.collection('publications').doc(slug).update({ pdfUrl, fileSize });
+  await db.collection('publications').doc(slug).update({ pdfPath, fileSize });
 }

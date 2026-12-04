@@ -20,3 +20,5 @@ env:
     availability:
       - BUILD
       - RUNTIME
+  - variable: DOWNLOAD_SESSION_SECRET
+    secret: DOWNLOAD_SESSION_SECRET

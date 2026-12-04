@@ -38,7 +38,9 @@ export type Publication = {
     description: string;
     content: string;
     coverImage: ArticleImage;
-    pdfUrl: string;
+    // Storage object path of the private PDF (served only through the gated
+    // download API). Empty until the PDF has been generated.
+    pdfPath: string;
     fileSize?: number;
     publishedAt: string;
     status: 'published' | 'draft';

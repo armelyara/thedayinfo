@@ -1,11 +1,12 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { Download, CheckCircle2 } from 'lucide-react';
+import { Download, Mail, ShieldCheck } from 'lucide-react';
 
 type Props = {
   slug: string;
@@ -13,14 +14,15 @@ type Props = {
 
 export function DownloadRequestForm({ slug }: Props) {
   const { toast } = useToast();
+  const router = useRouter();
+  const [step, setStep] = useState<'email' | 'code'>('email');
   const [email, setEmail] = useState('');
-  const [name, setName] = useState('');
   const [consent, setConsent] = useState(false);
   const [ageConfirmed, setAgeConfirmed] = useState(false);
+  const [code, setCode] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [done, setDone] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const requestCode = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!consent || !ageConfirmed) {
       toast({
@@ -32,16 +34,17 @@ export function DownloadRequestForm({ slug }: Props) {
     }
     setIsSubmitting(true);
     try {
-      const res = await fetch(`/api/reflexions/${slug}/download`, {
+      const res = await fetch(`/api/reflexions/${slug}/request-code`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, name: name || undefined, consent, ageConfirmed }),
+        body: JSON.stringify({ email, consent, ageConfirmed }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         throw new Error(data.error || 'Une erreur est survenue.');
       }
-      setDone(true);
+      setStep('code');
+      toast({ title: 'Code envoyé', description: 'Vérifiez votre boîte mail.' });
     } catch (err) {
       toast({
         title: 'Envoi impossible',
@@ -53,20 +56,71 @@ export function DownloadRequestForm({ slug }: Props) {
     }
   };
 
-  if (done) {
+  const verifyCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    try {
+      const res = await fetch(`/api/reflexions/${slug}/verify-code`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, code }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'Code invalide.');
+      }
+      // Verified: trigger the download now, then refresh so the page shows the
+      // direct download button (the signed cookie is set) on this and future visits.
+      window.location.href = `/api/reflexions/${slug}/file`;
+      setTimeout(() => router.refresh(), 1500);
+    } catch (err) {
+      toast({
+        title: 'Vérification impossible',
+        description: err instanceof Error ? err.message : 'Réessayez.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  if (step === 'code') {
     return (
-      <div className="rounded-xl border border-border/60 bg-card p-6 text-center">
-        <CheckCircle2 className="mx-auto mb-3 h-8 w-8 text-primary" />
-        <p className="font-medium">Vérifiez votre boîte mail.</p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Le lien de téléchargement vient de vous être envoyé.
-        </p>
-      </div>
+      <form onSubmit={verifyCode} className="space-y-4 rounded-xl border border-border/60 bg-card p-6">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Mail className="h-4 w-4 shrink-0" />
+          <span>Un code à 6 chiffres a été envoyé à {email}.</span>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="dl-code">Code de vérification</Label>
+          <Input
+            id="dl-code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            required
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+            placeholder="123456"
+          />
+        </div>
+        <Button type="submit" className="w-full" disabled={isSubmitting || code.length !== 6}>
+          <Download className="mr-2 h-4 w-4" />
+          {isSubmitting ? 'Vérification...' : 'Vérifier et télécharger'}
+        </Button>
+        <button
+          type="button"
+          onClick={() => setStep('email')}
+          className="w-full text-center text-sm text-muted-foreground underline"
+        >
+          Modifier l&apos;adresse email
+        </button>
+      </form>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 rounded-xl border border-border/60 bg-card p-6">
+    <form onSubmit={requestCode} className="space-y-4 rounded-xl border border-border/60 bg-card p-6">
       <div className="space-y-2">
         <Label htmlFor="dl-email">Votre email</Label>
         <Input
@@ -77,10 +131,6 @@ export function DownloadRequestForm({ slug }: Props) {
           onChange={(e) => setEmail(e.target.value)}
           placeholder="vous@exemple.com"
         />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="dl-name">Votre nom (facultatif)</Label>
-        <Input id="dl-name" value={name} onChange={(e) => setName(e.target.value)} />
       </div>
       <label htmlFor="dl-consent" className="flex items-start gap-2 text-sm text-muted-foreground">
         <input
@@ -105,8 +155,8 @@ export function DownloadRequestForm({ slug }: Props) {
         <span>Je confirme avoir au moins 15 ans.</span>
       </label>
       <Button type="submit" className="w-full" disabled={isSubmitting}>
-        <Download className="mr-2 h-4 w-4" />
-        {isSubmitting ? 'Envoi en cours...' : 'Recevoir le PDF par email'}
+        <ShieldCheck className="mr-2 h-4 w-4" />
+        {isSubmitting ? 'Envoi...' : 'Recevoir mon code'}
       </Button>
     </form>
   );
