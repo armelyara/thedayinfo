@@ -23,6 +23,7 @@ type ArticleFormFieldsProps = {
   toggleHtmlMode: () => void;
   contentPlaceholder: string;
   scheduleDescription: string;
+  isReflexion?: boolean;
 };
 
 /**
@@ -30,7 +31,7 @@ type ArticleFormFieldsProps = {
  * category, cover image, scheduling, content with HTML-mode toggle). Submit
  * logic, auto-save and action buttons stay in each page.
  */
-export function ArticleFormFields({ form, htmlMode, toggleHtmlMode, contentPlaceholder, scheduleDescription }: ArticleFormFieldsProps) {
+export function ArticleFormFields({ form, htmlMode, toggleHtmlMode, contentPlaceholder, scheduleDescription, isReflexion = false }: ArticleFormFieldsProps) {
   return (
     <>
       <FormField
@@ -38,7 +39,7 @@ export function ArticleFormFields({ form, htmlMode, toggleHtmlMode, contentPlace
         name="title"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Titre</FormLabel>
+            <FormLabel>{isReflexion ? "Titre (pour le lien et l'email — non affiché dans le PDF)" : 'Titre'}</FormLabel>
             <FormControl>
               <Input placeholder="L'avenir de l'IA" {...field} />
             </FormControl>
@@ -47,19 +48,21 @@ export function ArticleFormFields({ form, htmlMode, toggleHtmlMode, contentPlace
         )}
       />
 
-      <FormField
-        control={form.control}
-        name="author"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Auteur</FormLabel>
-            <FormControl>
-              <Input placeholder="Jean Dupont" {...field} />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
+      {!isReflexion && (
+        <FormField
+          control={form.control}
+          name="author"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Auteur</FormLabel>
+              <FormControl>
+                <Input placeholder="Jean Dupont" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      )}
 
       <FormField
         control={form.control}

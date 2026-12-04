@@ -18,7 +18,13 @@ function escapeHtml(text: string): string {
  * The body content already contains absolute Firebase Storage image URLs
  * (the editor uploads images to Storage), which the renderer is allowed to fetch.
  */
-export async function buildPrintHtml(pub: Pick<Publication, 'title' | 'author' | 'content'>): Promise<string> {
+export async function buildPrintHtml(pub: Pick<Publication, 'title' | 'author' | 'content' | 'coverImage'>): Promise<string> {
+  // The uploaded cover (which already carries the title and author) becomes the
+  // first page. If no cover is set, fall back to a simple text title page.
+  const coverPage = pub.coverImage?.src
+    ? `<section class="cover"><img src="${pub.coverImage.src}" alt=""></section>`
+    : `<section class="cover cover--text"><h1>${escapeHtml(pub.title)}</h1><p class="doc-author">Par ${escapeHtml(pub.author)}</p></section>`;
+
   return `<!doctype html>
 <html lang="fr">
 <head>
@@ -38,15 +44,14 @@ export async function buildPrintHtml(pub: Pick<Publication, 'title' | 'author' |
   table { border-collapse: collapse; width: 100%; margin: 10pt 0; font-size: 10pt; }
   td, th { border: 1px solid #ccc; padding: 5pt; vertical-align: top; }
   blockquote { margin: 10pt 0; padding-left: 12pt; border-left: 3px solid #E78D38; color: #444; font-style: italic; }
-  .doc-header { border-bottom: 2px solid #E78D38; padding-bottom: 10pt; margin-bottom: 16pt; }
-  .doc-author { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 10.5pt; color: #666; margin: 0; }
+  .cover { page-break-after: always; }
+  .cover img { width: 100%; height: auto; margin: 0; }
+  .cover--text { text-align: center; padding-top: 6cm; border-bottom: none; }
+  .doc-author { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 10.5pt; color: #666; margin: 4pt 0 0; }
 </style>
 </head>
 <body>
-  <header class="doc-header">
-    <h1>${escapeHtml(pub.title)}</h1>
-    <p class="doc-author">Par ${escapeHtml(pub.author)}</p>
-  </header>
+  ${coverPage}
   <main>${pub.content}</main>
 </body>
 </html>`;

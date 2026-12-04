@@ -407,6 +407,7 @@ export default function CreateArticlePage() {
               toggleHtmlMode={toggleHtmlMode}
               contentPlaceholder="Racontez votre histoire avec style..."
               scheduleDescription="Laisser vide pour publier maintenant ou sauvegarder en brouillon."
+              isReflexion={isReflexion}
             />
 
             <div className="flex gap-4">
