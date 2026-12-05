@@ -64,25 +64,26 @@ function escapeHtml(text: string): string {
     .replace(/"/g, '&quot;');
 }
 
-// Verification-code email: brand-orange banner (logo in a white chip, clickable
-// to the site), a cover thumbnail, the code in an accented box, minimal footer.
+// Verification-code email: a white header mirroring the site (logo + wordmark,
+// clickable to the site), the cover thumbnail, "Votre code pour <titre>", the
+// code in an accented box, and a minimal brand footer.
 function buildCodeEmail(title: string, coverSrc: string | undefined, code: string): string {
   const site = process.env.NEXT_PUBLIC_SITE_URL || 'https://thedayinfo.com';
   const logo = `${site}/logo.png`;
   const cover = coverSrc && coverSrc.startsWith('https://')
-    ? `<td style="width:84px;vertical-align:top;padding-right:16px;"><img src="${coverSrc}" alt="" width="84" style="width:84px;height:auto;border-radius:6px;display:block;"></td>`
+    ? `<td style="width:104px;vertical-align:top;padding-right:18px;"><img src="${coverSrc}" alt="" width="104" style="display:block;width:104px;height:auto;border-radius:6px;border:1px solid #eeeeee;"></td>`
     : '';
   return `
-  <div style="background:#f4f5f7;padding:24px;font-family:Arial,Helvetica,sans-serif;">
-    <div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e6e8eb;">
+  <div style="background:#f4f5f7;padding:28px;font-family:Arial,Helvetica,sans-serif;">
+    <div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e6e8eb;">
       <a href="${site}" style="text-decoration:none;display:block;">
-        <div style="background:#E78D38;padding:14px 24px;">
+        <div style="padding:18px 24px;border-bottom:1px solid #f0f0f0;">
           <table role="presentation" cellpadding="0" cellspacing="0"><tr>
             <td style="vertical-align:middle;padding-right:10px;">
-              <img src="${logo}" alt="The Day Info" width="34" height="34" style="display:block;width:34px;height:34px;border-radius:7px;background:#ffffff;padding:3px;">
+              <img src="${logo}" alt="The Day Info" height="36" style="display:block;height:36px;width:auto;">
             </td>
             <td style="vertical-align:middle;">
-              <span style="color:#ffffff;font-size:16px;font-weight:bold;letter-spacing:.3px;">The Day Info</span>
+              <span style="color:#1a2b44;font-size:18px;font-weight:bold;">The Day Info</span>
             </td>
           </tr></table>
         </div>
@@ -92,16 +93,16 @@ function buildCodeEmail(title: string, coverSrc: string | undefined, code: strin
           ${cover}
           <td style="vertical-align:top;">
             <p style="margin:0 0 4px;font-size:13px;color:#667085;">Votre code pour</p>
-            <p style="margin:0;font-size:16px;font-weight:bold;line-height:1.3;">${escapeHtml(title)}</p>
+            <p style="margin:0;font-size:16px;font-weight:bold;line-height:1.3;color:#1a2b44;">${escapeHtml(title)}</p>
           </td>
         </tr></table>
-        <div style="margin:24px 0;text-align:center;">
-          <div style="display:inline-block;background:#faf3ea;border:1px solid #E78D38;border-radius:10px;padding:14px 28px;font-size:30px;font-weight:bold;letter-spacing:8px;color:#0f1b2d;">${code}</div>
+        <div style="margin:24px 0 10px;text-align:center;">
+          <div style="display:inline-block;background:#faf3ea;border:1px solid #E78D38;border-radius:10px;padding:14px 30px;font-size:30px;font-weight:bold;letter-spacing:8px;color:#0f1b2d;">${code}</div>
         </div>
         <p style="margin:0;font-size:13px;color:#667085;text-align:center;">Entrez ce code sur la page pour télécharger. Il expire dans 10 minutes.</p>
       </div>
       <div style="padding:16px 24px;border-top:1px solid #eeeeee;font-size:12px;color:#98a2b3;text-align:center;">
-        <a href="${site}" style="color:#98a2b3;text-decoration:none;">The Day Info</a> &middot; Armel Yara &middot; armelyara@thedayinfo.com
+        <a href="${site}" style="color:#98a2b3;text-decoration:none;">The Day Info</a> &middot; armelyara@thedayinfo.com
       </div>
     </div>
   </div>`;
