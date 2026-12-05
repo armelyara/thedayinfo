@@ -2,6 +2,7 @@
 
 import { getStorage } from 'firebase-admin/storage';
 import { initializeFirebaseAdmin } from '../auth';
+import { REFLEXION_LICENSE, copyrightYear } from '../license';
 import type { Publication } from '../data-types';
 
 function escapeHtml(text: string): string {
@@ -17,12 +18,24 @@ function escapeHtml(text: string): string {
  * The body content already contains absolute Firebase Storage image URLs
  * (the editor uploads images to Storage), which the renderer is allowed to fetch.
  */
-export async function buildPrintHtml(pub: Pick<Publication, 'title' | 'author' | 'content' | 'coverImage'>): Promise<string> {
+export async function buildPrintHtml(
+  pub: Pick<Publication, 'title' | 'author' | 'content' | 'coverImage' | 'publishedAt'>
+): Promise<string> {
   // The uploaded cover (which already carries the title and author) becomes the
   // first page. If no cover is set, fall back to a simple text title page.
   const coverPage = pub.coverImage?.src
     ? `<section class="cover"><img src="${pub.coverImage.src}" alt=""></section>`
     : `<section class="cover cover--text"><h1>${escapeHtml(pub.title)}</h1><p class="doc-author">Par ${escapeHtml(pub.author)}</p></section>`;
+
+  // License colophon on its own final page.
+  const year = copyrightYear(pub.publishedAt);
+  const colophon = `<section class="colophon">
+    <p class="colophon-title">${escapeHtml(pub.title)}</p>
+    <p>© ${year} ${escapeHtml(pub.author)}</p>
+    <p>Ce document est publié sous licence ${REFLEXION_LICENSE.nameFr} (${REFLEXION_LICENSE.code}).</p>
+    <p>${REFLEXION_LICENSE.summaryFr}</p>
+    <p class="colophon-url">${REFLEXION_LICENSE.url.replace('https://', '')}</p>
+  </section>`;
 
   return `<!doctype html>
 <html lang="fr">
@@ -51,11 +64,16 @@ export async function buildPrintHtml(pub: Pick<Publication, 'title' | 'author' |
   .cover img { display: block; width: 21cm; height: 29.7cm; object-fit: cover; margin: 0; }
   .cover--text { text-align: center; padding-top: 10cm; }
   .doc-author { font-family: "Liberation Sans", Arial, sans-serif; font-size: 10.5pt; color: #666; margin: 4pt 0 0; }
+  .colophon { page-break-before: always; text-align: center; color: #555; font-size: 10pt; padding-top: 8cm; }
+  .colophon-title { font-family: "Liberation Sans", Arial, sans-serif; font-weight: bold; color: #1a1a1a; font-size: 12pt; margin-bottom: 18pt; }
+  .colophon p { text-align: center; margin: 0 0 8pt; }
+  .colophon-url { color: #E78D38; }
 </style>
 </head>
 <body>
   ${coverPage}
   <main>${pub.content}</main>
+  ${colophon}
 </body>
 </html>`;
 }

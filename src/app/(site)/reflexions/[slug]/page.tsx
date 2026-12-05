@@ -6,6 +6,7 @@ import { Download } from 'lucide-react';
 import { getPublicationBySlug } from '@/lib/data-admin';
 import { DownloadRequestForm } from '@/components/reflexions/download-request-form';
 import { verifyVisitorToken, VISITOR_COOKIE } from '@/lib/visitor-session';
+import { REFLEXION_LICENSE, copyrightYear } from '@/lib/license';
 import { SITE_URL } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
@@ -65,6 +66,18 @@ export default async function PublicationPage({ params }: PageProps) {
           <h1 className="text-3xl font-bold leading-tight">{publication.title}</h1>
           <p className="mt-2 text-muted-foreground">Par {publication.author}</p>
           <div className="mt-6 whitespace-pre-line leading-relaxed">{publication.description}</div>
+
+          <p className="mt-4 text-xs text-muted-foreground">
+            © {copyrightYear(publication.publishedAt)} {publication.author} · Sous licence{' '}
+            <a
+              href={REFLEXION_LICENSE.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:text-primary"
+            >
+              {REFLEXION_LICENSE.code}
+            </a>
+          </p>
 
           <div className="mt-8 max-w-md">
             <h2 className="mb-3 text-lg font-semibold">Télécharger le PDF</h2>
