@@ -60,6 +60,8 @@ export async function buildPrintHtml(
   table { border-collapse: collapse; width: 100%; margin: 10pt 0; font-size: 10pt; }
   td, th { border: 1px solid #ccc; padding: 5pt; vertical-align: top; }
   blockquote { margin: 14pt 0; padding: 12pt 16pt; background: #faf3ea; border-left: 3px solid #E78D38; color: #333; font-style: italic; }
+  /* Soften author highlights (Tiptap <mark>) into a gentle warm callout instead of solid vivid orange. */
+  main mark { background-color: #fdebd6 !important; color: #5a3a1a; padding: 1pt 4pt; border-radius: 3px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
   .cover { page-break-after: always; }
   .cover img { display: block; width: 21cm; height: 29.7cm; object-fit: cover; margin: 0; }
   .cover--text { text-align: center; padding-top: 10cm; }

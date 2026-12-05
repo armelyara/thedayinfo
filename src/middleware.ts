@@ -21,6 +21,7 @@ function applySecurityHeaders(response: NextResponse) {
       https://firestore.googleapis.com
       https://*.googleapis.com
       https://generativelanguage.googleapis.com
+      https://apis.google.com
       https://unpkg.com;
     upgrade-insecure-requests;
   `.replace(/\s{2,}/g, ' ').trim();
