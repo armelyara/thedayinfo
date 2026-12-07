@@ -2,16 +2,10 @@
 
 import { getStorage } from 'firebase-admin/storage';
 import { initializeFirebaseAdmin } from '../auth';
+import { escapeHtml } from '../html';
+import { getStorageBucketName } from '../storage-bucket';
 import { REFLEXION_LICENSE, copyrightYear } from '../license';
 import type { Publication } from '../data-types';
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
 
 /**
  * Builds a self-contained, print-optimized HTML document for a Réflexion.
@@ -80,19 +74,6 @@ export async function buildPrintHtml(
 </html>`;
 }
 
-function bucketName(): string | undefined {
-  for (const raw of [process.env.FIREBASE_WEBAPP_CONFIG, process.env.FIREBASE_CONFIG]) {
-    if (!raw) continue;
-    try {
-      const parsed = JSON.parse(raw);
-      if (parsed.storageBucket) return parsed.storageBucket;
-    } catch {
-      // try next source
-    }
-  }
-  return process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
-}
-
 // Cloud Run requires an OIDC identity token when the service is deployed with
 // --no-allow-unauthenticated. On GCP the token is available from the metadata
 // server; locally it is not, so this is best-effort (the shared secret is the
@@ -140,7 +121,7 @@ export async function generateAndStorePdf(slug: string, html: string): Promise<{
 
   const buffer = Buffer.from(await res.arrayBuffer());
 
-  const bucket = bucketName();
+  const bucket = getStorageBucketName();
   if (!bucket) throw new Error('Storage bucket introuvable');
   await initializeFirebaseAdmin();
 
@@ -160,7 +141,7 @@ export async function generateAndStorePdf(slug: string, html: string): Promise<{
  * download route to stream the file to an authorized visitor.
  */
 export async function readStoredPdf(path: string): Promise<Buffer> {
-  const bucket = bucketName();
+  const bucket = getStorageBucketName();
   if (!bucket) throw new Error('Storage bucket introuvable');
   await initializeFirebaseAdmin();
   const [buffer] = await getStorage().bucket(bucket).file(path).download();

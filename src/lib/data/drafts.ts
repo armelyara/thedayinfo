@@ -1,5 +1,7 @@
 'use server';
 
+import { getStorageBucketName } from '../storage-bucket';
+
 import { Timestamp as AdminTimestamp } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { randomUUID } from 'crypto';
@@ -10,18 +12,6 @@ import { getDb } from './db';
 import { getAllSubscribers } from './subscribers';
 import { translateArticleFlow } from '@/ai/flows/translate-article';
 
-function getStorageBucketName(): string | undefined {
-  for (const raw of [process.env.FIREBASE_WEBAPP_CONFIG, process.env.FIREBASE_CONFIG]) {
-    if (!raw) continue;
-    try {
-      const parsed = JSON.parse(raw);
-      if (parsed.storageBucket) return parsed.storageBucket;
-    } catch {
-      // Malformed config — try the next source
-    }
-  }
-  return process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
-}
 
 const INLINE_IMAGE_REGEX = /src=(["'])(data:image\/([a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+/=]+))\1/g;
 

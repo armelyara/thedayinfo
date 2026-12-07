@@ -1,17 +1,11 @@
 // src/lib/newsletter-service.ts
 'use server';
 
+import { escapeHtml } from './html';
+
 import { Resend } from 'resend';
 import type { Article, Subscriber } from '@/lib/data-types';
 
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
-}
 
 /**
  * Sending an email notification to active subscribers about a new article or an update.

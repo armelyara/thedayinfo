@@ -1,5 +1,3 @@
-// Remplace src/app/page.tsx
-
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { ArrowRight, BookOpen, FolderGit2 } from 'lucide-react';

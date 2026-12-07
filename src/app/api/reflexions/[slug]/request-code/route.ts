@@ -5,6 +5,7 @@ import { createDownloadCode } from '@/lib/data/download-codes';
 import { checkRateLimitFirestore } from '@/lib/rate-limit-firestore';
 import { RequestCodeSchema, validateSchema } from '@/lib/validation-schemas';
 import { getClientIp } from '@/lib/client-ip';
+import { escapeHtml } from '@/lib/html';
 
 export const dynamic = 'force-dynamic';
 
@@ -54,14 +55,6 @@ export async function POST(
     console.error('[request-code] Erreur:', error);
     return NextResponse.json({ error: 'Erreur interne du serveur' }, { status: 500 });
   }
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }
 
 // Verification-code email: a white header mirroring the site (logo + wordmark,
