@@ -88,13 +88,13 @@
     --popover-foreground: 220 15% 20%;
     
     /* Couleurs du logo TheDayInfo - ORANGE EN PRIMARY */
-    --primary: 28 80% 37%; /* Orange foncé pour contraste WCAG AA (texte/boutons sur blanc ~4.75:1). Le logo reste orange clair (image). */
+    --primary: 28 80% 56%; /* Orange #E78D38 - Boutons principaux */
     --primary-foreground: 0 0% 100%;
     
     --secondary: 208 46% 63%; /* Bleu clair #74A5CC - Boutons secondaires */
     --secondary-foreground: 220 15% 20%;
     
-    --accent: 28 80% 37%; /* Orange foncé (cohérent avec --primary) */
+    --accent: 28 80% 56%; /* Orange #E78D38 - Hovers */
     --accent-foreground: 0 0% 100%;
     
     /* Muted & Destructive */
@@ -106,7 +106,7 @@
     /* Borders & Inputs */
     --border: 220 20% 88%;
     --input: 220 20% 92%;
-    --ring: 28 80% 37%; /* Orange foncé pour focus */
+    --ring: 28 80% 56%; /* Orange pour focus */
     --radius: 0.5rem;
     
     /* Charts (utilise les couleurs du logo) */
