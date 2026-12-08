@@ -49,7 +49,7 @@ export function ProjectCard({ project }: { project: Project }) {
         </CardDescription>
 
         <div className="mt-3">
-          <h4 className="text-xs font-semibold text-muted-foreground mb-2">Technologies</h4>
+          <p className="text-xs font-semibold text-muted-foreground mb-2">Technologies</p>
           <div className="flex flex-wrap gap-1">
             {project.technologies.map(tech => (
               <Badge key={tech} variant="outline" className="text-xs">
