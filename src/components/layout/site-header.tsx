@@ -49,7 +49,7 @@ export function SiteHeader() {
                 'transition-colors',
                 pathname === link.href
                   ? 'text-primary font-semibold'
-                  : 'text-foreground/60 hover:text-primary'
+                  : 'text-foreground/70 hover:text-primary'
               )}
             >
               {link.label}
