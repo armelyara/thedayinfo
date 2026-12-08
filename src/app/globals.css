@@ -33,9 +33,26 @@
   transition-delay: calc(var(--i, 0) * 80ms);
 }
 
+/* Seasonal decorations (src/components/layout/festive) */
+.festive-ny {
+  background: linear-gradient(#0E1A33, #1B2D52);
+}
+.festive-gold {
+  background: linear-gradient(100deg, #E9A93A 0%, #F7D774 35%, #FFF1C2 50%, #F7D774 65%, #E9A93A 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: festiveShine 4s linear infinite;
+}
+@keyframes festiveShine {
+  to { background-position: -220% 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .logo-anim { animation: none !important; }
   [data-reveal] { opacity: 1 !important; transform: none !important; }
+  .festive-gold { animation: none !important; }
 }
 
 /* Tailwind Typography forces a fixed color on bold/headings via --tw-prose-*,

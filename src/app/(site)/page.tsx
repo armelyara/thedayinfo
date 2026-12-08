@@ -7,6 +7,7 @@ import { ArticleCard } from '@/components/article/article-card';
 import { ProjectCard } from '@/components/project/project-card';
 import type { Article, Project } from '@/lib/data-types';
 import { organizationJsonLd } from '@/lib/seo';
+import { HeroSnow, NewYearBanner } from '@/components/layout/festive/festive';
 
 // Cache homepage for 5 minutes — content only changes when admin publishes.
 export const dynamic = 'force-dynamic';
@@ -26,6 +27,8 @@ async function getFeaturedProjects(): Promise<Project[]> {
   return allProjects.slice(0, 3);
 }
 
+const HERO_SNOW_WORDS = ['Initiative', 'appliquée.'];
+
 export default async function HomePage() {
   const recentArticles = await getRecentArticles();
   const featuredProjects = await getFeaturedProjects();
@@ -40,9 +43,13 @@ export default async function HomePage() {
       <section className="flex h-[calc(100vh-80px)] min-h-[500px] w-full items-center justify-center bg-background text-center">
         <div className="container px-4 md:px-6">
           <div className="mx-auto space-y-4" data-reveal>
-            <h1 className="text-balance break-words text-3xl font-bold tracking-tight text-foreground sm:text-5xl md:text-6xl lg:text-7xl">
-              Initiative axée sur la recherche appliquée.
-            </h1>
+            <NewYearBanner />
+            <div className="relative">
+              <h1 className="text-balance break-words text-3xl font-bold tracking-tight text-foreground sm:text-5xl md:text-6xl lg:text-7xl">
+                Initiative axée sur la recherche appliquée.
+              </h1>
+              <HeroSnow words={HERO_SNOW_WORDS} />
+            </div>
             <div className="mt-8 flex justify-center gap-4">
               <Button asChild size="lg">
                 <Link href="/projets">
