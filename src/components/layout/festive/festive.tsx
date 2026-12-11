@@ -46,8 +46,17 @@ export function FestiveHat() {
   );
 }
 
-const GARLAND_H = 30;
+const GARLAND_H = 38;
 const BULBS = ['#F68713', '#3871C2', '#50ADE6'];
+const BULB_OFF = '#D5D9E0';
+const BULB_OFF_EDGE = '#B8BDC7';
+// Half the bulbs swap state every BLINK_S seconds (well under WCAG's 3 flashes per second).
+const BLINK_S = 0.8;
+
+function withAlpha(hex: string, a: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
+}
 
 // Hangs under the header (absolute, top: 100%).
 export function FestiveGarland() {
@@ -60,62 +69,73 @@ export function FestiveGarland() {
     let ctx: CanvasRenderingContext2D | null = null;
     let width = 0;
     let raf = 0;
+    let phase = 0;
     const size = (): void => {
       width = canvas.parentElement?.clientWidth ?? window.innerWidth;
       ctx = fitCanvas(canvas, width, GARLAND_H);
     };
-    const draw = (t: number): void => {
+    // On a white header a lit bulb must read clearly against an unlit one: unlit is grey
+    // glass, lit is the brand colour with a glow. With reduced motion every bulb stays lit.
+    const draw = (): void => {
       if (!ctx) return;
       const c = ctx;
       c.clearRect(0, 0, width, GARLAND_H);
-      const n = Math.max(6, Math.floor(width / 40));
+      const n = Math.max(6, Math.floor(width / 46));
       const seg = width / n;
       c.strokeStyle = '#8B93A1';
-      c.lineWidth = 1.2;
+      c.lineWidth = 1.4;
       c.beginPath();
       c.moveTo(0, 4);
-      for (let i = 0; i < n; i++) c.quadraticCurveTo((i + 0.5) * seg, 18, (i + 1) * seg, 4);
+      for (let i = 0; i < n; i++) c.quadraticCurveTo((i + 0.5) * seg, 20, (i + 1) * seg, 4);
       c.stroke();
       for (let i = 0; i < n; i++) {
         const x = (i + 0.5) * seg;
-        const y = 11.5;
-        const tw = reducedMotion ? 1 : 0.55 + 0.45 * Math.sin(t * 2.2 + i * 1.7);
+        const y = 12; // lowest point of each swag
+        const on = reducedMotion || (i + phase) % 2 === 0;
         const col = BULBS[i % BULBS.length];
-        c.save();
-        c.globalAlpha = 0.35 * tw;
-        const g = c.createRadialGradient(x, y + 2, 0, x, y + 2, 11);
-        g.addColorStop(0, col);
-        g.addColorStop(1, 'rgba(255,255,255,0)');
-        c.fillStyle = g;
-        c.beginPath();
-        c.arc(x, y + 2, 11, 0, Math.PI * 2);
-        c.fill();
-        c.restore();
+        if (on) {
+          const g = c.createRadialGradient(x, y + 7.5, 0, x, y + 7.5, 16);
+          g.addColorStop(0, withAlpha(col, 0.75));
+          g.addColorStop(0.45, withAlpha(col, 0.3));
+          g.addColorStop(1, withAlpha(col, 0));
+          c.fillStyle = g;
+          c.beginPath();
+          c.arc(x, y + 7.5, 16, 0, Math.PI * 2);
+          c.fill();
+        }
         c.fillStyle = '#6B7280';
-        c.fillRect(x - 1.8, y - 5, 3.6, 3);
-        c.globalAlpha = 0.6 + 0.4 * tw;
-        c.fillStyle = col;
+        c.fillRect(x - 2.2, y - 1, 4.4, 3.5);
+        c.fillStyle = on ? col : BULB_OFF;
         c.beginPath();
-        c.ellipse(x, y + 2, 3.6, 5, 0, 0, Math.PI * 2);
+        c.ellipse(x, y + 7.5, 4.6, 6.4, 0, 0, Math.PI * 2);
         c.fill();
-        c.globalAlpha = 1;
-        c.fillStyle = 'rgba(255,255,255,.7)';
+        if (!on) {
+          c.strokeStyle = BULB_OFF_EDGE;
+          c.lineWidth = 1;
+          c.stroke();
+        }
+        c.fillStyle = on ? 'rgba(255,255,255,.8)' : 'rgba(255,255,255,.45)';
         c.beginPath();
-        c.arc(x - 1.2, y, 1.1, 0, Math.PI * 2);
+        c.arc(x - 1.5, y + 5.5, 1.4, 0, Math.PI * 2);
         c.fill();
       }
     };
+    // Redraw only when the blink state changes, not on every animation frame.
     const loop = (now: number): void => {
-      draw(now / 1000);
+      const p = Math.floor(now / 1000 / BLINK_S);
+      if (p !== phase) {
+        phase = p;
+        draw();
+      }
       raf = requestAnimationFrame(loop);
     };
     const onResize = (): void => {
       size();
-      if (reducedMotion) draw(0);
+      draw();
     };
     size();
-    if (reducedMotion) draw(0);
-    else raf = requestAnimationFrame(loop);
+    draw();
+    if (!reducedMotion) raf = requestAnimationFrame(loop);
     window.addEventListener('resize', onResize);
     return () => {
       cancelAnimationFrame(raf);
