@@ -35,6 +35,10 @@ const formSchema = z.object({
   blogArticleSlug: z.string().optional(),
   seoTitle: z.string().optional(),
   metaDescription: z.string().optional(),
+  // Optional desktop download links — https only when set; empty string tolerated for the form round-trip.
+  downloadMacUrl: z.string().url({ message: 'URL invalide.' }).startsWith('https://', { message: 'Doit être une URL HTTPS.' }).optional().or(z.literal('')),
+  downloadWinUrl: z.string().url({ message: 'URL invalide.' }).startsWith('https://', { message: 'Doit être une URL HTTPS.' }).optional().or(z.literal('')),
+  downloadVersion: z.string().optional(),
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -290,6 +294,49 @@ export function EditProjectForm({ project }: { project: Project }) {
             </FormItem>
           )}
         />
+
+        <div className="rounded-lg border p-4 space-y-4">
+          <p className="text-sm font-medium">Téléchargements (optionnel)</p>
+          <FormField
+            control={form.control}
+            name="downloadMacUrl"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Lien de téléchargement Mac</FormLabel>
+                <FormControl>
+                  <Input placeholder="https://.../Indice.dmg" {...field} value={field.value ?? ''} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="downloadWinUrl"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Lien de téléchargement Windows</FormLabel>
+                <FormControl>
+                  <Input placeholder="https://.../Indice-Setup.exe" {...field} value={field.value ?? ''} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="downloadVersion"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Version téléchargeable</FormLabel>
+                <FormControl>
+                  <Input placeholder="v0.3.5" {...field} value={field.value ?? ''} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
 
         <div className="flex gap-4">
             <Button 

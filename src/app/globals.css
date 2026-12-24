@@ -49,10 +49,21 @@
   to { background-position: -220% 0; }
 }
 
+/* Soft "primary" halo for the Mac download button on project pages: 3 pulses, then settles. */
+@keyframes macButtonGlow {
+  0%   { box-shadow: 0 0 0 0 hsl(var(--primary) / 0.55); }
+  70%  { box-shadow: 0 0 0 8px hsl(var(--primary) / 0); }
+  100% { box-shadow: 0 0 0 0 hsl(var(--primary) / 0); }
+}
+.btn-glow-mac {
+  animation: macButtonGlow 1.6s ease-out 3;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .logo-anim { animation: none !important; }
   [data-reveal] { opacity: 1 !important; transform: none !important; }
   .festive-gold { animation: none !important; }
+  .btn-glow-mac { animation: none !important; }
 }
 
 /* Tailwind Typography forces a fixed color on bold/headings via --tw-prose-*,

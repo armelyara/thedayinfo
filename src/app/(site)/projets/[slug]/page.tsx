@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getProjectBySlug, getProjects } from '@/lib/data-admin';
 import type { Project } from '@/lib/data-types';
-import { Github, ExternalLink, Calendar, CheckCircle, Wrench, BookOpen } from 'lucide-react';
+import { Github, ExternalLink, Calendar, CheckCircle, Wrench, BookOpen, Download, Monitor } from 'lucide-react';
 import { SanitizedContent } from '@/components/ui/sanitized-content';
 import { cn } from '@/lib/utils';
 import { SITE_URL, projectJsonLd } from '@/lib/seo';
@@ -174,6 +174,50 @@ export default async function ProjectDetailPage({ params }: { params: { slug: st
               )) || <span className="text-muted-foreground italic">Aucune techno listée</span>}
             </CardContent>
           </Card>
+
+          {/* Download card — rendered only when at least one platform URL is set. */}
+          {(project.downloadMacUrl || project.downloadWinUrl) && (
+            <div data-reveal>
+              <Card>
+                <CardHeader>
+                  <div className="flex items-center justify-between gap-2">
+                    <CardTitle className="text-lg">Télécharger</CardTitle>
+                    {project.downloadVersion && (
+                      <Badge variant="outline">{project.downloadVersion}</Badge>
+                    )}
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {project.downloadMacUrl && (
+                    <Button asChild className="w-full btn-glow-mac">
+                      <a href={project.downloadMacUrl}>
+                        <Download className="mr-2 h-4 w-4" /> Pour Mac
+                      </a>
+                    </Button>
+                  )}
+                  {project.downloadWinUrl && (
+                    <Button asChild variant="outline" className="w-full">
+                      <a href={project.downloadWinUrl}>
+                        <Monitor className="mr-2 h-4 w-4" /> Pour Windows
+                      </a>
+                    </Button>
+                  )}
+                  <details className="text-sm">
+                    <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+                      Comment installer&nbsp;?
+                    </summary>
+                    <div className="mt-2 space-y-1 text-muted-foreground">
+                      <p>Mac&nbsp;: ouvrez Indice.dmg, puis glissez Indice dans Applications.</p>
+                      <p>Windows&nbsp;: lancez Indice-Setup.exe, puis ouvrez Indice depuis le menu Démarrer.</p>
+                    </div>
+                  </details>
+                  <p className="text-xs text-muted-foreground">
+                    Gratuit, fonctionne hors ligne. Développeurs&nbsp;: <code>pip install indice</code>
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+          )}
 
           <div className="space-y-3">
             {project.githubUrl && (

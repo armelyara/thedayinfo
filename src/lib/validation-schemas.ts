@@ -183,4 +183,8 @@ export const ProjectSchema = z.object({
   blogArticleSlug: z.string().optional(),
   seoTitle: z.string().optional(),
   metaDescription: z.string().optional(),
+  // Optional desktop download links — https only when set; empty string is tolerated for form round-trips.
+  downloadMacUrl: z.string().url().startsWith('https://').optional().or(z.literal('')),
+  downloadWinUrl: z.string().url().startsWith('https://').optional().or(z.literal('')),
+  downloadVersion: z.string().optional(),
 });

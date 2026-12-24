@@ -118,6 +118,10 @@ export type Project = {
     githubUrl?: string;
     demoUrl?: string;
     blogArticleSlug?: string;
+    // Optional desktop download targets rendered as a "Télécharger" card on the project page.
+    downloadMacUrl?: string;
+    downloadWinUrl?: string;
+    downloadVersion?: string;
     createdAt: string;
     updatedAt: string;
 };
