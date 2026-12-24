@@ -78,6 +78,10 @@ export type Subscriber = {
     unsubscribeToken?: string;
     consentAt?: string;
     policyVersion?: string;
+    // Explicit opt-in to receive newsletter emails. When undefined (legacy
+    // subscribers created before this field existed), the value is treated as
+    // `false` by the newsletter filter — strict opt-in, no implicit consent.
+    newsletterOptIn?: boolean;
     preferences?: {
         frequency: 'daily' | 'weekly' | 'monthly' | 'immediate';
         categories: string[];
@@ -122,6 +126,9 @@ export type Project = {
     downloadMacUrl?: string;
     downloadWinUrl?: string;
     downloadVersion?: string;
+    // Optional "Comment installer ?" copy, rendered as plain text with
+    // preserved line breaks. When empty, the installation details block is hidden.
+    installInstructions?: string;
     createdAt: string;
     updatedAt: string;
 };

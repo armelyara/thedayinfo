@@ -2,6 +2,7 @@
 
 import { Timestamp as AdminTimestamp } from 'firebase-admin/firestore';
 import type { Profile } from '../data-types';
+import { uploadDataUrlToStorage } from '../storage-bucket';
 import { getDb } from './db';
 
 /**
@@ -31,7 +32,15 @@ export async function getProfile(): Promise<Profile | null> {
 export async function updateProfile(data: Partial<Profile>): Promise<Profile> {
   const db = await getDb();
   const docRef = db.collection('site-config').doc('profile');
-  await docRef.set(data, { merge: true });
+
+  // Move any base64 profile avatar out of Firestore before persisting.
+  // Helper returns the input unchanged if it is not a data: URL.
+  const payload: Partial<Profile> = { ...data };
+  if (typeof payload.imageUrl === 'string') {
+    payload.imageUrl = await uploadDataUrlToStorage(payload.imageUrl, 'profile-images');
+  }
+
+  await docRef.set(payload, { merge: true });
   const updatedDoc = await docRef.get();
   return updatedDoc.data() as Profile;
 }

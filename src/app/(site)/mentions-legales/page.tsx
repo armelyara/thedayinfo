@@ -22,8 +22,21 @@ export default function MentionsLegalesPage() {
 
         <h2>Propriété intellectuelle</h2>
         <p>
-          L' ensemble du contenu de ce site (textes, images, vidéos) est protégé par le droit d'auteur.
-          Toute reproduction, même partielle, est interdite sans autorisation préalable.
+          L&apos;ensemble du contenu de ce site (textes, images, vidéos) est protégé par le droit d&apos;auteur.
+          Sauf mention contraire, toute reproduction, même partielle, est interdite sans autorisation préalable.
+        </p>
+        <p>
+          Les publications de la rubrique <strong>Réflexions</strong> sont, sauf mention contraire sur leur page
+          de téléchargement, mises à disposition sous licence{' '}
+          <a
+            href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.fr"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline hover:text-primary"
+          >
+            Creative Commons BY-NC-ND 4.0
+          </a>{' '}
+          (attribution, pas d&apos;usage commercial, pas de modification).
         </p>
       </div>
     </div>

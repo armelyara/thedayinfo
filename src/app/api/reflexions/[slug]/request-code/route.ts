@@ -9,6 +9,11 @@ import { escapeHtml } from '@/lib/html';
 
 export const dynamic = 'force-dynamic';
 
+// Sentinel slug used by the newsletter modal and the comment form. Any OTP
+// request against this slug skips the publication lookup and is treated as a
+// generic "verify my email to become a subscriber" flow.
+const SUBSCRIBE_SLUG = '_subscribe';
+
 export async function POST(
   request: NextRequest,
   { params }: { params: { slug: string } }
@@ -29,25 +34,40 @@ export async function POST(
       return NextResponse.json({ error: 'Validation échouée' }, { status: 400 });
     }
 
-    const publication = await getPublicationBySlug(params.slug);
-    if (!publication || publication.status !== 'published' || !publication.pdfPath) {
-      return NextResponse.json({ error: 'Publication introuvable' }, { status: 404 });
-    }
-
     if (!process.env.RESEND_API_KEY) {
       console.error('[request-code] RESEND_API_KEY manquante');
       return NextResponse.json({ error: 'Erreur interne du serveur' }, { status: 500 });
     }
 
     const { email } = validation.data;
+    const isSubscribeFlow = params.slug === SUBSCRIBE_SLUG;
+
+    // Download flow: the slug must resolve to a published publication with a PDF.
+    // Subscribe flow: no publication context; generate the code against the
+    // sentinel slug so `verifyDownloadCode` can later redeem it.
+    let publicationTitle = 'The Day Info';
+    let publicationCover: string | undefined;
+    if (!isSubscribeFlow) {
+      const publication = await getPublicationBySlug(params.slug);
+      if (!publication || publication.status !== 'published' || !publication.pdfPath) {
+        return NextResponse.json({ error: 'Publication introuvable' }, { status: 404 });
+      }
+      publicationTitle = publication.title;
+      publicationCover = publication.coverImage?.src;
+    }
+
     const code = await createDownloadCode(email, params.slug);
+    const subject = isSubscribeFlow
+      ? 'Votre code de vérification — The Day Info'
+      : `Votre code de téléchargement : ${publicationTitle}`;
+    const headline = isSubscribeFlow ? 'Votre code pour vérifier votre email' : 'Votre code pour';
 
     const resend = new Resend(process.env.RESEND_API_KEY);
     await resend.emails.send({
       from: 'The Day Info <armelyara@thedayinfo.com>',
       to: email,
-      subject: `Votre code de téléchargement : ${publication.title}`,
-      html: buildCodeEmail(publication.title, publication.coverImage?.src, code),
+      subject,
+      html: buildCodeEmail(publicationTitle, publicationCover, code, headline),
     });
 
     return NextResponse.json({ success: true });
@@ -60,7 +80,7 @@ export async function POST(
 // Verification-code email: a white header mirroring the site (logo + wordmark,
 // clickable to the site), the cover thumbnail, "Votre code pour <titre>", the
 // code in an accented box, and a minimal brand footer.
-function buildCodeEmail(title: string, coverSrc: string | undefined, code: string): string {
+function buildCodeEmail(title: string, coverSrc: string | undefined, code: string, headline: string = 'Votre code pour'): string {
   const site = process.env.NEXT_PUBLIC_SITE_URL || 'https://thedayinfo.com';
   const logo = `${site}/logo.png`;
   const cover = coverSrc && coverSrc.startsWith('https://')
@@ -85,7 +105,7 @@ function buildCodeEmail(title: string, coverSrc: string | undefined, code: strin
         <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;"><tr>
           ${cover}
           <td style="vertical-align:top;">
-            <p style="margin:0 0 4px;font-size:13px;color:#667085;">Votre code pour</p>
+            <p style="margin:0 0 4px;font-size:13px;color:#667085;">${escapeHtml(headline)}</p>
             <p style="margin:0;font-size:16px;font-weight:bold;line-height:1.3;color:#1a2b44;">${escapeHtml(title)}</p>
           </td>
         </tr></table>

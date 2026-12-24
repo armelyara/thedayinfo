@@ -3,6 +3,7 @@
 import { Timestamp as AdminTimestamp } from 'firebase-admin/firestore';
 import type { Project } from '../data-types';
 import { slugify } from '../content-utils';
+import { uploadDataUrlToStorage, uploadInlineImagesToStorage } from '../storage-bucket';
 import { getDb } from './db';
 
 /**
@@ -17,6 +18,17 @@ export async function saveProject(
   const now = new Date();
   let slug: string;
 
+  // Move any base64 image (cover + inline images in fullDescription) out of
+  // Firestore before persisting. Helpers return inputs unchanged if they are
+  // not data: URLs or if the bucket is unavailable.
+  const uploadedImageSrc = await uploadDataUrlToStorage(projectData.image?.src ?? '', 'project-images');
+  const uploadedFullDescription = await uploadInlineImagesToStorage(projectData.fullDescription ?? '', 'project-images');
+  const sanitizedProjectData = {
+    ...projectData,
+    image: { ...projectData.image, src: uploadedImageSrc },
+    fullDescription: uploadedFullDescription,
+  };
+
   if (existingSlug) {
     // Update existing project
     slug = existingSlug;
@@ -29,7 +41,7 @@ export async function saveProject(
     }
 
     await projectRef.update({
-      ...projectData,
+      ...sanitizedProjectData,
       updatedAt: AdminTimestamp.fromDate(now),
     });
   } else {
@@ -49,7 +61,7 @@ export async function saveProject(
 
     // Create new project
     await projectsCollection.doc(slug).set({
-      ...projectData,
+      ...sanitizedProjectData,
       slug: slug,
       createdAt: AdminTimestamp.fromDate(now),
       updatedAt: AdminTimestamp.fromDate(now),
@@ -113,7 +125,6 @@ export async function getProjectBySlug(slug: string): Promise<Project | null> {
     const data = docSnap.data()!;
     console.log('📦 Project data retrieved for:', slug);
     console.log('🔍 Data keys:', Object.keys(data));
-    console.log('🔍 Image data:', JSON.stringify(data.image));
     console.log('🔍 Status:', data.status);
     console.log('🔍 Technologies:', JSON.stringify(data.technologies));
 

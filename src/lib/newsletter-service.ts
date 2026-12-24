@@ -36,10 +36,17 @@ export async function sendNewsletterNotification(
   }
 
   try {
-    const activeSubscribers = allSubscribers.filter(sub => sub.status === 'active');
+    // Strict opt-in: send only to active subscribers who explicitly ticked
+    // the "Recevoir les nouveaux articles par email" box at subscription time
+    // (or via re-verification). Legacy subscribers created before this field
+    // existed have `newsletterOptIn === undefined` and are treated as opted
+    // out — Armel decides case by case whether to migrate them.
+    const activeSubscribers = allSubscribers.filter(
+      sub => sub.status === 'active' && sub.newsletterOptIn === true,
+    );
 
     if (activeSubscribers.length === 0) {
-      console.log('Aucun abonné actif. Aucune newsletter envoyée.');
+      console.log('Aucun abonné ayant opt-in à la newsletter. Aucun email envoyé.');
       return;
     }
 

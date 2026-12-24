@@ -19,6 +19,10 @@ export function DownloadRequestForm({ slug }: Props) {
   const [email, setEmail] = useState('');
   const [consent, setConsent] = useState(false);
   const [ageConfirmed, setAgeConfirmed] = useState(false);
+  // Independent, off-by-default opt-in. Subscribing to the newsletter is
+  // never coupled to the download — the reader gets the PDF either way. The
+  // choice is persisted on the resulting subscriber record.
+  const [newsletterOptIn, setNewsletterOptIn] = useState(false);
   const [code, setCode] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -63,7 +67,7 @@ export function DownloadRequestForm({ slug }: Props) {
       const res = await fetch(`/api/reflexions/${slug}/verify-code`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, code }),
+        body: JSON.stringify({ email, code, newsletterOptIn }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -141,7 +145,7 @@ export function DownloadRequestForm({ slug }: Props) {
           className="mt-1 h-4 w-4 shrink-0"
         />
         <span>
-          J&apos;accepte de recevoir le document et la newsletter, et la politique de confidentialité.
+          J&apos;accepte de recevoir le document par email et la politique de confidentialité.
         </span>
       </label>
       <label htmlFor="dl-age" className="flex items-start gap-2 text-sm text-muted-foreground">
@@ -153,6 +157,16 @@ export function DownloadRequestForm({ slug }: Props) {
           className="mt-1 h-4 w-4 shrink-0"
         />
         <span>Je confirme avoir au moins 15 ans.</span>
+      </label>
+      <label htmlFor="dl-newsletter" className="flex items-start gap-2 text-sm text-muted-foreground">
+        <input
+          id="dl-newsletter"
+          type="checkbox"
+          checked={newsletterOptIn}
+          onChange={(e) => setNewsletterOptIn(e.target.checked)}
+          className="mt-1 h-4 w-4 shrink-0"
+        />
+        <span>Recevoir les nouveaux articles par email (facultatif).</span>
       </label>
       <Button type="submit" className="w-full" disabled={isSubmitting}>
         <ShieldCheck className="mr-2 h-4 w-4" />

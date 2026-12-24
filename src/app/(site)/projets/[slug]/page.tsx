@@ -13,8 +13,11 @@ import { SanitizedContent } from '@/components/ui/sanitized-content';
 import { cn } from '@/lib/utils';
 import { SITE_URL, projectJsonLd } from '@/lib/seo';
 
-// Force dynamic rendering since we skip static generation during build
-export const dynamic = 'force-dynamic';
+// ISR — projects change rarely; serve each slug from the cache and
+// revalidate every 10 min. `generateStaticParams` returns [] during build
+// (Firebase Admin is not available), so no page is prerendered; the first
+// runtime request fills the cache, subsequent ones hit it.
+export const revalidate = 600;
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const project = await getProjectBySlug(params.slug);
@@ -202,17 +205,17 @@ export default async function ProjectDetailPage({ params }: { params: { slug: st
                       </a>
                     </Button>
                   )}
-                  <details className="text-sm">
-                    <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
-                      Comment installer&nbsp;?
-                    </summary>
-                    <div className="mt-2 space-y-1 text-muted-foreground">
-                      <p>Mac&nbsp;: ouvrez Indice.dmg, puis glissez Indice dans Applications.</p>
-                      <p>La première fois, faites un clic droit sur Indice, puis Ouvrir.</p>
-                      <p>Windows&nbsp;: lancez Indice-Setup.exe, puis ouvrez Indice depuis le menu Démarrer.</p>
-                      <p>Si un écran bleu s'affiche, cliquez sur Informations complémentaires, puis Exécuter quand même.</p>
-                    </div>
-                  </details>
+                  {project.installInstructions && (
+                    <details className="text-sm">
+                      <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+                        Comment installer&nbsp;?
+                      </summary>
+                      {/* Line breaks in the stored text are preserved via whitespace-pre-line. */}
+                      <div className="mt-2 whitespace-pre-line text-muted-foreground">
+                        {project.installInstructions}
+                      </div>
+                    </details>
+                  )}
                   <p className="text-xs text-muted-foreground">
                     Gratuit, fonctionne hors ligne. Développeurs&nbsp;: <code>pip install indice</code>
                   </p>

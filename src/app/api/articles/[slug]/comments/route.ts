@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { checkRateLimitFirestore } from '@/lib/rate-limit-firestore';
 import { getClientIp } from '@/lib/client-ip';
 import { requireAdmin } from '@/lib/auth';
+import { verifyVisitorToken, VISITOR_COOKIE } from '@/lib/visitor-session';
 import DOMPurify from 'isomorphic-dompurify';
 
 export const dynamic = 'force-dynamic';
@@ -137,6 +138,17 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       // Parent must exist if it's a reply
       if (parsed.parentId != null && !currentById.has(parsed.parentId)) {
         return NextResponse.json({ error: 'Commentaire parent introuvable' }, { status: 400 });
+      }
+
+      // The commenter must have verified the posted email via the OTP flow.
+      // Prevents impersonation: without the signed cookie, a client could
+      // otherwise send any active subscriber's email and comment as them.
+      const visitor = verifyVisitorToken(request.cookies.get(VISITOR_COOKIE)?.value);
+      if (!visitor || visitor.email !== parsed.email) {
+        return NextResponse.json(
+          { error: 'Vérifiez votre email pour commenter', requiresSubscription: true },
+          { status: 403 }
+        );
       }
 
       const subscriber = await getSubscriberByEmail(parsed.email);

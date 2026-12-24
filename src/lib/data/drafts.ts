@@ -1,68 +1,13 @@
 'use server';
 
-import { getStorageBucketName } from '../storage-bucket';
-
 import { Timestamp as AdminTimestamp } from 'firebase-admin/firestore';
-import { getStorage } from 'firebase-admin/storage';
-import { randomUUID } from 'crypto';
 import { slugify } from '../content-utils';
 import type { Article, ArticleImage, Draft } from '../data-types';
 import { sendNewsletterNotification } from '../newsletter-service';
+import { uploadDataUrlToStorage, uploadInlineImagesToStorage } from '../storage-bucket';
 import { getDb } from './db';
 import { getAllSubscribers } from './subscribers';
 import { translateArticleFlow } from '@/ai/flows/translate-article';
-
-
-const INLINE_IMAGE_REGEX = /src=(["'])(data:image\/([a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+/=]+))\1/g;
-
-/**
- * Uploads inline base64 images (data: URLs) found in article HTML to Firebase
- * Storage and replaces them with download URLs. Firestore rejects any field
- * larger than ~1 MiB, so pasted images that haven't been uploaded by the
- * editor's background upload (e.g. user hit Publish too fast, or HTML mode)
- * must be extracted server-side before the document is written.
- */
-async function uploadInlineImagesToStorage(content: string): Promise<string> {
-  if (!content || !content.includes('data:image/')) return content;
-
-  const bucketName = getStorageBucketName();
-  if (!bucketName) {
-    console.warn('[uploadInlineImages] Storage bucket introuvable — contenu laissé tel quel');
-    return content;
-  }
-
-  const bucket = getStorage().bucket(bucketName);
-  const uploaded = new Map<string, string>();
-  const matches = Array.from(content.matchAll(INLINE_IMAGE_REGEX));
-
-  for (const match of matches) {
-    const dataUrl = match[2];
-    if (uploaded.has(dataUrl)) continue;
-
-    const mime = match[3];
-    const ext = mime === 'svg+xml' ? 'svg' : mime;
-    const buffer = Buffer.from(match[4], 'base64');
-    const path = `article-images/${Date.now()}_${randomUUID()}.${ext}`;
-    const token = randomUUID();
-
-    await bucket.file(path).save(buffer, {
-      metadata: {
-        contentType: `image/${mime}`,
-        metadata: { firebaseStorageDownloadTokens: token },
-      },
-    });
-
-    const url = `https://firebasestorage.googleapis.com/v0/b/${bucketName}/o/${encodeURIComponent(path)}?alt=media&token=${token}`;
-    uploaded.set(dataUrl, url);
-    console.log(`[uploadInlineImages] ${Math.round(buffer.length / 1024)} KB téléversés vers ${path}`);
-  }
-
-  let result = content;
-  for (const [dataUrl, url] of uploaded) {
-    result = result.split(dataUrl).join(url);
-  }
-  return result;
-}
 
 /**
  * Publishes an article — either creating a new one or updating an existing one.
@@ -348,12 +293,17 @@ export async function saveArticleAction(articleData: {
   slug?: string; // Le slug de l'article original (si on modifie un article publié)
 }): Promise<Article | Draft> {
 
+  // Move any base64 cover image out of Firestore before persisting.
+  // `uploadDataUrlToStorage` returns the input untouched for empty strings
+  // or already-uploaded URLs, so the `{src, alt}` shape is preserved.
+  const uploadedCoverSrc = await uploadDataUrlToStorage(articleData.image.src, 'article-images');
+
   const payload = {
     title: articleData.title,
     author: articleData.author,
     category: articleData.category,
     content: articleData.content,
-    image: articleData.image,
+    image: { src: uploadedCoverSrc, alt: articleData.image.alt },
     seoTitle: articleData.seoTitle ?? '',
     metaDescription: articleData.metaDescription ?? '',
     scheduledFor: articleData.scheduledFor,

@@ -20,7 +20,6 @@ function applySecurityHeaders(response: NextResponse) {
       https://firebasestorage.googleapis.com
       https://firestore.googleapis.com
       https://*.googleapis.com
-      https://generativelanguage.googleapis.com
       https://apis.google.com
       https://unpkg.com;
     upgrade-insecure-requests;

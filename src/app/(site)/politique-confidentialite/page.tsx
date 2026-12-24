@@ -18,15 +18,19 @@ export default function PolitiqueConfidentialitePage() {
 
         <h2>Données collectées</h2>
         <ul>
-          <li><strong>Adresse email</strong> : lors de l&apos;abonnement à la newsletter.</li>
-          <li><strong>Nom ou pseudonyme et contenu</strong> : lorsque vous publiez un commentaire (ces éléments sont affichés publiquement et conservés dans notre base de données hébergée par Google Firestore).</li>
+          <li><strong>Adresse email</strong> : lors de l&apos;abonnement à la newsletter, ou lors d&apos;une demande de téléchargement d&apos;une publication « Réflexions » (envoi d&apos;un code de vérification à usage unique).</li>
+          <li><strong>Email et pseudonyme</strong> : lorsque vous publiez un commentaire. L&apos;email sert uniquement à identifier vos commentaires et n&apos;est pas affiché publiquement. Le pseudonyme et le contenu sont publics et conservés dans notre base de données hébergée par Google Firestore.</li>
+          <li><strong>Code de téléchargement</strong> : un code à 6 chiffres est généré, envoyé par email, et stocké de manière éphémère le temps de sa vérification (10 minutes). Il est supprimé automatiquement après usage ou expiration.</li>
+          <li><strong>Compteurs de lecture</strong> : nous conservons, par article, un nombre total de vues (<code>views</code>) et un historique quotidien agrégé (<code>viewHistory</code>). Ces compteurs sont anonymes&nbsp;: aucune donnée individuelle d&apos;identification du lecteur n&apos;y est associée.</li>
           <li><strong>Données techniques anti-abus</strong> : votre adresse IP est traitée pour limiter les abus (limitation du nombre de requêtes). Elle n&apos;est pas conservée en clair : seule une empreinte (hachage) est stockée temporairement.</li>
         </ul>
 
         <h2>Finalités et base légale</h2>
         <ul>
-          <li><strong>Newsletter</strong> : vous informer de la publication ou de la mise à jour d&apos;articles — base légale : votre <em>consentement</em> (RGPD art. 6-1-a), retirable à tout moment.</li>
+          <li><strong>Vérification de l&apos;email</strong> : commenter un article ou télécharger une publication « Réflexions » nécessite au préalable de prouver que l&apos;adresse email est bien la vôtre, via l&apos;envoi d&apos;un code à 6 chiffres — base légale : votre <em>consentement</em> (RGPD art. 6-1-a).</li>
+          <li><strong>Newsletter</strong> : vous informer de la publication de nouveaux articles. Cet envoi n&apos;a lieu que si vous avez explicitement coché la case « Recevoir les nouveaux articles par email » sur l&apos;un des formulaires — base légale : votre <em>consentement</em> (RGPD art. 6-1-a), retirable à tout moment (lien de désabonnement dans chaque email).</li>
           <li><strong>Commentaires</strong> : permettre la participation aux discussions — base légale : votre consentement.</li>
+          <li><strong>Compteurs de lecture</strong> : mesure d&apos;audience strictement nécessaire au bon fonctionnement du site — base légale : <em>intérêt légitime</em> (RGPD art. 6-1-f).</li>
           <li><strong>Sécurité / anti-abus</strong> : protéger le site contre les abus — base légale : <em>intérêt légitime</em> (RGPD art. 6-1-f).</li>
         </ul>
 
@@ -34,6 +38,8 @@ export default function PolitiqueConfidentialitePage() {
         <ul>
           <li>Abonnés : jusqu&apos;à votre désabonnement ou votre demande de suppression.</li>
           <li>Commentaires : tant que l&apos;article associé est publié, ou jusqu&apos;à votre demande de suppression.</li>
+          <li>Codes de téléchargement : 10 minutes maximum (ou suppression immédiate après usage).</li>
+          <li>Compteurs de lecture : conservés tant que l&apos;article reste publié (données anonymes agrégées).</li>
           <li>Empreintes anti-abus : éphémères (fenêtre de quelques minutes).</li>
         </ul>
 

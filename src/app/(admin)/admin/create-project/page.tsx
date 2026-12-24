@@ -2,7 +2,8 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { z } from 'zod';
+import type { z } from 'zod';
+import { ProjectFormSchema } from '@/lib/validation-schemas';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
@@ -16,37 +17,14 @@ import Link from 'next/link';
 import { Textarea } from '@/components/ui/textarea';
 import { RichTextEditor } from '@/components/rich-text-editor';
 
-const formSchema = z.object({
-  title: z.string().min(5, { message: 'Le titre doit comporter au moins 5 caractères.' }),
-  description: z.string().min(20, { message: 'La description courte doit comporter au moins 20 caractères.' }),
-  fullDescription: z.string().min(100, { message: 'La description complète doit comporter au moins 100 caractères.' }),
-  image: z.object({
-    src: z.string().min(1, "L'image est requise."),
-    alt: z.string().min(1, "La description de l'image est requise."),
-  }),
-  technologies: z.string().min(1, 'Veuillez indiquer au moins une technologie.'),
-  status: z.enum(['en-cours', 'terminé', 'maintenance']),
-  startDate: z.string().min(1, 'La date de début est requise.'),
-  endDate: z.string().optional(),
-  githubUrl: z.string().url({ message: "Veuillez entrer une URL valide." }).optional().or(z.literal('')),
-  demoUrl: z.string().url({ message: "Veuillez entrer une URL valide." }).optional().or(z.literal('')),
-  blogArticleSlug: z.string().optional(),
-  seoTitle: z.string().optional(),
-  metaDescription: z.string().optional(),
-  // Optional desktop download links — https only when set; empty string tolerated for the form round-trip.
-  downloadMacUrl: z.string().url({ message: 'URL invalide.' }).startsWith('https://', { message: 'Doit être une URL HTTPS.' }).optional().or(z.literal('')),
-  downloadWinUrl: z.string().url({ message: 'URL invalide.' }).startsWith('https://', { message: 'Doit être une URL HTTPS.' }).optional().or(z.literal('')),
-  downloadVersion: z.string().optional(),
-});
-
-type FormData = z.infer<typeof formSchema>;
+type FormData = z.infer<typeof ProjectFormSchema>;
 
 export default function CreateProjectPage() {
   const { toast } = useToast();
   const router = useRouter();
 
   const form = useForm<FormData>({
-    resolver: zodResolver(formSchema),
+    resolver: zodResolver(ProjectFormSchema),
     defaultValues: {
       title: '',
       description: '',
@@ -64,6 +42,7 @@ export default function CreateProjectPage() {
       downloadMacUrl: '',
       downloadWinUrl: '',
       downloadVersion: '',
+      installInstructions: '',
     },
   });
 
@@ -364,6 +343,25 @@ export default function CreateProjectPage() {
                     <FormControl>
                       <Input placeholder="v0.3.5" {...field} value={field.value ?? ''} />
                     </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="installInstructions"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Instructions d'installation</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        rows={5}
+                        placeholder="Une étape par ligne. Laissez vide pour masquer le bloc « Comment installer ? »."
+                        {...field}
+                        value={field.value ?? ''}
+                      />
+                    </FormControl>
+                    <FormDescription>Affiché sous &laquo;&nbsp;Comment installer&nbsp;?&nbsp;&raquo; sur la page projet. Les sauts de ligne sont conservés.</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}

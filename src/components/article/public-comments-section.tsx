@@ -14,19 +14,23 @@ import { SubscriptionModal } from '@/components/newsletter/subscription-modal';
 import { AlertCircle } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
-
 interface PublicCommentsSectionProps {
   articleSlug: string;
   comments: Comment[];
   onCommentsUpdate: (newComments: Comment[]) => void;
+  // Verified email of the visitor, read server-side from the signed
+  // VISITOR_COOKIE and forwarded through ArticleClientWrapper. `null` means
+  // the visitor has not completed the OTP flow and cannot comment.
+  verifiedEmail: string | null;
 }
 
-function CommentThread({ 
+function CommentThread({
   comment,
   replies,
   articleSlug,
   allComments,
   onCommentsUpdate,
+  verifiedEmail,
   level = 0
 }: {
   comment: Comment;
@@ -34,6 +38,7 @@ function CommentThread({
   articleSlug: string;
   allComments: Comment[];
   onCommentsUpdate: (comments: Comment[]) => void;
+  verifiedEmail: string | null;
   level?: number;
 }) {
   const [showReplyForm, setShowReplyForm] = useState(false);
@@ -48,10 +53,8 @@ function CommentThread({
       return;
     }
 
-    // Get subscriber email from localStorage
-    const subscriberEmail = localStorage.getItem('subscriber-email');
-    if (!subscriberEmail) {
-      toast({ variant: 'destructive', title: 'Erreur', description: 'Vous devez être abonné pour commenter' });
+    if (!verifiedEmail) {
+      toast({ variant: 'destructive', title: 'Erreur', description: 'Vérifiez votre email pour répondre.' });
       return;
     }
 
@@ -63,7 +66,7 @@ function CommentThread({
         author: authorName,
         text: replyText.trim(),
         avatar: getAuthorAvatar(authorName),
-        email: subscriberEmail,
+        email: verifiedEmail,
         parentId: comment.id,
         likes: 0
       };
@@ -130,9 +133,12 @@ function CommentThread({
             <Button variant="ghost" size="sm" onClick={handleLike} className="flex items-center gap-1 text-xs">
               <ThumbsUp className="w-4 h-4" /> {comment.likes || 0}
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => setShowReplyForm(!showReplyForm)} className="flex items-center gap-1 text-xs">
-              <Reply className="w-4 h-4" /> Répondre
-            </Button>
+            {/* Replies require the same verified-email gate as root comments. */}
+            {verifiedEmail && (
+              <Button variant="ghost" size="sm" onClick={() => setShowReplyForm(!showReplyForm)} className="flex items-center gap-1 text-xs">
+                <Reply className="w-4 h-4" /> Répondre
+              </Button>
+            )}
           </div>
         </div>
       </div>
@@ -166,6 +172,7 @@ function CommentThread({
                           articleSlug={articleSlug}
                           allComments={allComments}
                           onCommentsUpdate={onCommentsUpdate}
+                          verifiedEmail={verifiedEmail}
                           level={level + 1}
                       />
                   );
@@ -179,46 +186,16 @@ function CommentThread({
 export function PublicCommentsSection({
   articleSlug,
   comments,
-  onCommentsUpdate
+  onCommentsUpdate,
+  verifiedEmail,
 }: PublicCommentsSectionProps) {
   const [newComment, setNewComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [currentAuthor, setCurrentAuthor] = useState('');
-  const [isSubscribed, setIsSubscribed] = useState(false);
-  const [subscriberEmail, setSubscriberEmail] = useState('');
   const { toast } = useToast();
 
   useEffect(() => {
     setCurrentAuthor(getAnonymousAuthorName());
-
-    // Check if user is subscribed
-    const checkSubscription = () => {
-      const email = localStorage.getItem('subscriber-email');
-      if (email) {
-        setIsSubscribed(true);
-        setSubscriberEmail(email);
-      }
-    };
-
-    checkSubscription();
-
-    // Listen for storage changes (in case user subscribes in another tab or after modal closes)
-    const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'subscriber-email' && e.newValue) {
-        setIsSubscribed(true);
-        setSubscriberEmail(e.newValue);
-      }
-    };
-
-    // Also set up a periodic check in case modal is in same window
-    const intervalId = setInterval(checkSubscription, 1000);
-
-    window.addEventListener('storage', handleStorageChange);
-
-    return () => {
-      window.removeEventListener('storage', handleStorageChange);
-      clearInterval(intervalId);
-    };
   }, []);
 
   const { rootComments, commentsByParent } = useMemo(() => {
@@ -240,8 +217,8 @@ export function PublicCommentsSection({
         return;
     }
 
-    if (!subscriberEmail) {
-      toast({ variant: 'destructive', title: 'Erreur', description: 'Vous devez être abonné pour commenter' });
+    if (!verifiedEmail) {
+      toast({ variant: 'destructive', title: 'Email non vérifié', description: 'Vérifiez votre email pour commenter.' });
       return;
     }
 
@@ -253,7 +230,7 @@ export function PublicCommentsSection({
         author: authorName,
         text: newComment.trim(),
         avatar: getAuthorAvatar(authorName),
-        email: subscriberEmail,
+        email: verifiedEmail,
         likes: 0,
         parentId: null
       };
@@ -294,6 +271,7 @@ export function PublicCommentsSection({
                 articleSlug={articleSlug}
                 allComments={comments}
                 onCommentsUpdate={onCommentsUpdate}
+                verifiedEmail={verifiedEmail}
               />
             ))}
           </div>
@@ -306,14 +284,15 @@ export function PublicCommentsSection({
       <div className="border-t pt-8">
         <h4 className="font-semibold mb-2">Laisser un commentaire</h4>
 
-        {!isSubscribed ? (
+        {!verifiedEmail ? (
           <Alert className="mb-4">
             <AlertCircle className="h-4 w-4" />
-            <AlertTitle>Abonnement requis</AlertTitle>
+            <AlertTitle>Email non vérifié</AlertTitle>
             <AlertDescription className="space-y-4">
               <p>
-                Vous devez être abonné à la newsletter pour laisser un commentaire.
-                L'abonnement est gratuit et vous permettra de participer aux discussions.
+                Pour commenter, vérifiez votre email en recevant un code à 6 chiffres. La vérification
+                sert uniquement à prouver que l&apos;adresse est bien la vôtre. Vous choisirez séparément
+                si vous souhaitez recevoir la newsletter.
               </p>
               <SubscriptionModal />
             </AlertDescription>

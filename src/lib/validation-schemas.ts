@@ -44,6 +44,9 @@ export const SubscriberSchema = z.object({
   ageConfirmed: z.literal(true, {
     errorMap: () => ({ message: 'Vous devez confirmer avoir au moins 15 ans.' }),
   }),
+  // Strict opt-in to receive newsletter emails. Default false everywhere:
+  // the box is unticked by default on every form that collects an email.
+  newsletterOptIn: z.boolean().optional(),
   preferences: z
     .object({
       categories: z.array(z.string()).optional(),
@@ -68,10 +71,14 @@ export const RequestCodeSchema = z.object({
   }),
 });
 
-// Step 2: verify the 6-digit code emailed to the reader.
+// Step 2: verify the 6-digit code emailed to the reader. The subscriber is
+// always created/updated on success (verified email = subscriber). The
+// optional `newsletterOptIn` controls only whether that subscriber will
+// receive newsletter emails.
 export const VerifyCodeSchema = z.object({
   email: z.string().email('Adresse email invalide').toLowerCase().trim(),
   code: z.string().regex(/^\d{6}$/, 'Code à 6 chiffres invalide'),
+  newsletterOptIn: z.boolean().optional(),
 });
 
 // ============================================================================
@@ -166,6 +173,8 @@ export function validateSchema<T>(
 // Project Schemas
 // ============================================================================
 
+// Server-side schema — technologies arrive as an array (already split from the
+// admin form's comma-separated input before reaching Server Actions / APIs).
 export const ProjectSchema = z.object({
   title: z.string().min(1),
   description: z.string(),
@@ -187,4 +196,27 @@ export const ProjectSchema = z.object({
   downloadMacUrl: z.string().url().startsWith('https://').optional().or(z.literal('')),
   downloadWinUrl: z.string().url().startsWith('https://').optional().or(z.literal('')),
   downloadVersion: z.string().optional(),
+  // Free-form installation instructions shown on the project page under a
+  // native <details> element. Line breaks are preserved via CSS whitespace-pre-line.
+  installInstructions: z.string().optional(),
+});
+
+// Shared schema for the admin create/edit project forms. Differs from the
+// server schema on two points: (1) `technologies` arrives as a comma-separated
+// string from a text input, split to an array in onSubmit before calling the
+// Server Action; (2) stricter min lengths help authors write usable copy.
+export const ProjectFormSchema = ProjectSchema.extend({
+  title: z.string().min(5, { message: 'Le titre doit comporter au moins 5 caractères.' }),
+  description: z.string().min(20, { message: 'La description courte doit comporter au moins 20 caractères.' }),
+  fullDescription: z.string().min(100, { message: 'La description complète doit comporter au moins 100 caractères.' }),
+  image: z.object({
+    src: z.string().min(1, "L'image est requise."),
+    alt: z.string().min(1, "La description de l'image est requise."),
+  }),
+  technologies: z.string().min(1, 'Veuillez indiquer au moins une technologie.'),
+  startDate: z.string().min(1, 'La date de début est requise.'),
+  githubUrl: z.string().url({ message: 'Veuillez entrer une URL valide.' }).optional().or(z.literal('')),
+  demoUrl: z.string().url({ message: 'Veuillez entrer une URL valide.' }).optional().or(z.literal('')),
+  downloadMacUrl: z.string().url({ message: 'URL invalide.' }).startsWith('https://', { message: 'Doit être une URL HTTPS.' }).optional().or(z.literal('')),
+  downloadWinUrl: z.string().url({ message: 'URL invalide.' }).startsWith('https://', { message: 'Doit être une URL HTTPS.' }).optional().or(z.literal('')),
 });

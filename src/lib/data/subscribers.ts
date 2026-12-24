@@ -24,17 +24,23 @@ export async function getSubscriberByEmail(email: string): Promise<Subscriber | 
     subscribedAt: data.subscribedAt?.toDate().toISOString() || new Date().toISOString(),
     status: data.status || 'active',
     unsubscribeToken: data.unsubscribeToken,
+    newsletterOptIn: data.newsletterOptIn,
     preferences: data.preferences,
   };
 }
 
 /**
- * Add a new subscriber
+ * Add or update a subscriber. On first call for an email the record is created
+ * with the given opt-in choice. On re-verification (same email coming back
+ * through the OTP flow) the existing record is updated in-place so the reader
+ * can change their newsletter preference without unsubscribing. The "already
+ * subscribed" error is no longer thrown — the flow is idempotent.
  */
 export async function addSubscriber(
   email: string,
   name?: string,
-  preferences?: any
+  preferences?: any,
+  newsletterOptIn: boolean = false,
 ): Promise<Subscriber> {
   const db = await getDb();
   const subscribersCollection = db.collection('subscribers');
@@ -44,8 +50,32 @@ export async function addSubscriber(
     .limit(1)
     .get();
 
+  const now = AdminTimestamp.now();
+
   if (!querySnapshot.empty) {
-    throw new Error('Cette adresse email est déjà abonnée.');
+    // Existing subscriber: refresh only the fields that can legitimately change
+    // on re-verification. Never downgrade status here; unsubscription has its
+    // own dedicated path.
+    const existingDoc = querySnapshot.docs[0];
+    await existingDoc.ref.update({
+      newsletterOptIn,
+      consentAt: now,
+      policyVersion: POLICY_VERSION,
+      ...(name ? { name } : {}),
+      ...(preferences ? { preferences } : {}),
+    });
+    const refreshed = (await existingDoc.ref.get()).data()!;
+    return {
+      email: refreshed.email,
+      name: refreshed.name || '',
+      subscribedAt: refreshed.subscribedAt?.toDate().toISOString() || new Date().toISOString(),
+      status: refreshed.status || 'active',
+      unsubscribeToken: refreshed.unsubscribeToken,
+      consentAt: refreshed.consentAt?.toDate().toISOString(),
+      policyVersion: refreshed.policyVersion,
+      newsletterOptIn: refreshed.newsletterOptIn,
+      preferences: refreshed.preferences,
+    };
   }
 
   const docRef = subscribersCollection.doc(); // Let Firestore generate ID
@@ -54,7 +84,6 @@ export async function addSubscriber(
   const crypto = require('crypto');
   const unsubscribeToken = crypto.randomBytes(32).toString('hex');
 
-  const now = AdminTimestamp.now();
   const subscriberData = {
     email: email.toLowerCase(),
     name: name || '',
@@ -65,6 +94,7 @@ export async function addSubscriber(
     // validated the consent + age checkboxes).
     consentAt: now,
     policyVersion: POLICY_VERSION,
+    newsletterOptIn,
     preferences: preferences || {},
   };
 
@@ -94,6 +124,7 @@ export async function getSubscribers(): Promise<Subscriber[]> {
         name: data.name || '',
         subscribedAt: data.subscribedAt?.toDate().toISOString() || new Date().toISOString(),
         status: data.status || 'active',
+        newsletterOptIn: data.newsletterOptIn,
         preferences: data.preferences,
       };
     });
@@ -123,6 +154,7 @@ export async function getAllSubscribers(): Promise<Subscriber[]> {
         subscribedAt: data.subscribedAt?.toDate().toISOString() || new Date().toISOString(),
         status: data.status,
         unsubscribeToken: data.unsubscribeToken || doc.id,
+        newsletterOptIn: data.newsletterOptIn,
         preferences: data.preferences,
       } as Subscriber;
     });

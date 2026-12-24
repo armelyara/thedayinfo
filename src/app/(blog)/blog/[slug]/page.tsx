@@ -27,8 +27,18 @@ type ArticlePageProps = {
 };
 
 
-export const dynamic = 'force-dynamic';
+// ISR — article content is stable between republications; serve each slug
+// from the cache and revalidate every 5 min. `generateStaticParams` returns
+// [] during build (Firebase Admin is not available at build time), so
+// nothing is prerendered; runtime requests fill the cache on demand.
 export const revalidate = 300;
+
+export async function generateStaticParams(): Promise<{ slug: string }[]> {
+  // Skip static generation during build — Firebase Admin is intentionally
+  // short-circuited there (IS_BUILD=true in the build script).
+  if (process.env.IS_BUILD) return [];
+  return [];
+}
 
 export async function generateMetadata({ params }: ArticlePageProps): Promise<Metadata> {
   const { slug } = await params;

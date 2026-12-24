@@ -45,8 +45,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const { email, name, preferences } = validation.data;
-    const subscriber = await addSubscriber(email, name, preferences);
+    const { email, name, preferences, newsletterOptIn } = validation.data;
+    const subscriber = await addSubscriber(email, name, preferences, newsletterOptIn === true);
     return NextResponse.json(subscriber, { status: 201 });
   } catch (error) {
     console.error('Erreur lors de l\'ajout de l\'abonné:', error);

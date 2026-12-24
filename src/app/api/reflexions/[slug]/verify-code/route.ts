@@ -8,6 +8,10 @@ import { signVisitorToken, VISITOR_COOKIE, VISITOR_MAX_AGE_SECONDS } from '@/lib
 
 export const dynamic = 'force-dynamic';
 
+// Sentinel slug used by the newsletter modal and the comment form — see the
+// matching constant in /api/reflexions/[slug]/request-code/route.ts.
+const SUBSCRIBE_SLUG = '_subscribe';
+
 export async function POST(
   request: NextRequest,
   { params }: { params: { slug: string } }
@@ -28,29 +32,30 @@ export async function POST(
       return NextResponse.json({ error: 'Validation échouée' }, { status: 400 });
     }
 
-    const publication = await getPublicationBySlug(params.slug);
-    if (!publication || publication.status !== 'published' || !publication.pdfPath) {
-      return NextResponse.json({ error: 'Publication introuvable' }, { status: 404 });
+    const isSubscribeFlow = params.slug === SUBSCRIBE_SLUG;
+    if (!isSubscribeFlow) {
+      const publication = await getPublicationBySlug(params.slug);
+      if (!publication || publication.status !== 'published' || !publication.pdfPath) {
+        return NextResponse.json({ error: 'Publication introuvable' }, { status: 404 });
+      }
     }
 
-    const { email, code } = validation.data;
+    const { email, code, newsletterOptIn } = validation.data;
     const ok = await verifyDownloadCode(email, params.slug, code);
     if (!ok) {
       return NextResponse.json({ error: 'Code invalide ou expiré' }, { status: 400 });
     }
 
-    // Register the verified reader once; ignore the "already subscribed" case
-    // so the subscriber list never accumulates duplicates on repeat downloads.
-    try {
-      await addSubscriber(email, undefined, {
-        frequency: 'immediate',
-        categories: ['reflexions'],
-      });
-    } catch (error) {
-      if (!(error instanceof Error && error.message.includes('déjà abonnée'))) {
-        throw error;
-      }
-    }
+    // Any verified email becomes an active subscriber (so they can comment and
+    // download future PDFs with the signed cookie below). `addSubscriber` is
+    // idempotent: an existing record is updated in place with the new
+    // `newsletterOptIn` choice — no duplicate rows, no error thrown.
+    await addSubscriber(
+      email,
+      undefined,
+      isSubscribeFlow ? undefined : { frequency: 'immediate', categories: ['reflexions'] },
+      newsletterOptIn === true,
+    );
 
     const res = NextResponse.json({ success: true });
     res.cookies.set(VISITOR_COOKIE, signVisitorToken(email), {
