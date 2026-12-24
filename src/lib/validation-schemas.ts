@@ -145,6 +145,9 @@ export const DraftSchema = z.object({
     .datetime('Date de publication invalide')
     .optional()
     .nullable(),
+  // Author's per-save choice on re-publication of an existing article:
+  // whether to send the newsletter to opted-in subscribers.
+  notifySubscribers: z.boolean().optional(),
 });
 
 // ============================================================================

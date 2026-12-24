@@ -39,8 +39,11 @@ export default async function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd()) }}
       />
-      {/* Hero Section */}
-      <section className="flex h-[calc(100vh-80px)] min-h-[500px] w-full items-center justify-center bg-background text-center">
+      {/* Hero Section — `overflow-hidden` clips the 30px padding the HeroSnow
+          canvas draws outside the <h1> (via left/top: -30px). Without it, that
+          padding escapes the viewport on narrow screens (~500px) and the page
+          scrolls sideways. */}
+      <section className="flex h-[calc(100vh-80px)] min-h-[500px] w-full items-center justify-center overflow-hidden bg-background text-center">
         <div className="container px-4 md:px-6">
           <div className="mx-auto space-y-4" data-reveal>
             <NewYearBanner />
@@ -50,14 +53,25 @@ export default async function HomePage() {
               </h1>
               <HeroSnow words={HERO_SNOW_WORDS} />
             </div>
-            <div className="mt-8 flex justify-center gap-4">
-              <Button asChild size="lg">
+            {/* Phone: stack vertically, each button full-width inside the
+                content area, ~48 px tall. sm and up: side-by-side as today. */}
+            <div className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-center sm:gap-4">
+              <Button asChild size="lg" className="h-12 w-full sm:h-auto sm:w-auto">
                 <Link href="/projets">
                   Voir les projets
                   <FolderGit2 className="ml-2 h-5 w-5" />
                 </Link>
               </Button>
-              <Button asChild size="lg">
+              {/* Outline only on phones; reverts to the default (primary)
+                  look at sm and up. tailwind-merge resolves the overlapping
+                  background, border and text utilities so sm and up renders
+                  exactly what variant="default" would. */}
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="h-12 w-full sm:h-auto sm:w-auto sm:border-0 sm:bg-primary sm:text-primary-foreground sm:hover:bg-primary/90 sm:hover:text-primary-foreground"
+              >
                 <Link href="/blog">
                   Lire le blog
                   <BookOpen className="ml-2 h-5 w-5" />

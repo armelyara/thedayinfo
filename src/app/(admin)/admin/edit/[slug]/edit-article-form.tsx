@@ -12,6 +12,7 @@ import { useRouter } from 'next/navigation';
 import { Save, Send, Clock } from 'lucide-react';
 import { looksLikeHtmlContent } from '@/lib/content-utils';
 import { ArticleFormFields } from '@/components/admin/article-form-fields';
+import { Label } from '@/components/ui/label';
 import { useState } from 'react';
 
 const formSchema = z.object({
@@ -45,6 +46,18 @@ type EditArticleFormProps = {
 export default function EditArticleForm({ item, isDraft }: EditArticleFormProps) {
   const { toast } = useToast();
   const router = useRouter();
+
+  // "Editing an already-published article" covers either a plain Article or a
+  // Draft that was spawned from one (originalArticleSlug is set). Only in that
+  // case does the author get to choose whether this re-publication notifies
+  // subscribers — a brand new draft is always a new article and always emails.
+  const isEditingExistingArticle =
+    !isDraft || !!(item as Draft).originalArticleSlug;
+  // Unticked by default. Pre-filled from the draft when a previously-scheduled
+  // re-publication captured a choice.
+  const [notifySubscribers, setNotifySubscribers] = useState<boolean>(
+    isDraft ? (item as Draft).notifySubscribers === true : false,
+  );
 
   // Initialize htmlMode: check localStorage first, then auto-detect from content
   const [htmlMode, setHtmlMode] = useState(() => {
@@ -102,7 +115,16 @@ export default function EditArticleForm({ item, isDraft }: EditArticleFormProps)
         scheduledFor: values.scheduledFor ? values.scheduledFor.toISOString() : undefined,
       };
 
-      const result = await updateItemAction(idOrSlug, submissionValues, actionType, isDraft, originalArticleSlug);
+      const result = await updateItemAction(
+        idOrSlug,
+        submissionValues,
+        actionType,
+        isDraft,
+        originalArticleSlug,
+        // Only meaningful when editing an existing article; otherwise ignored
+        // server-side (the create path always emails).
+        isEditingExistingArticle ? notifySubscribers : undefined,
+      );
 
       let successMessage = '';
       let redirectUrl = '/admin';
@@ -143,6 +165,27 @@ export default function EditArticleForm({ item, isDraft }: EditArticleFormProps)
           contentPlaceholder="Modifiez le contenu de votre article..."
           scheduleDescription="Si une date est définie, l'article sera sauvegardé comme brouillon programmé."
         />
+
+        {/* Opt-in to notify: only for re-publications of an existing article. */}
+        {isEditingExistingArticle && (
+          <div className="flex items-start gap-2 rounded-lg border border-border/60 bg-muted/30 p-3">
+            <input
+              id="notify-subscribers"
+              type="checkbox"
+              checked={notifySubscribers}
+              onChange={(e) => setNotifySubscribers(e.target.checked)}
+              disabled={isSubmitting}
+              className="mt-1 h-4 w-4 shrink-0"
+            />
+            <Label htmlFor="notify-subscribers" className="text-sm font-normal leading-snug text-foreground">
+              Prévenir les abonnés
+              <span className="block text-xs text-muted-foreground">
+                Envoie un email aux abonnés opt-in lors de cette re-publication. Si c&apos;est une programmation,
+                le choix est appliqué à l&apos;heure programmée.
+              </span>
+            </Label>
+          </div>
+        )}
 
         <div className="flex gap-4 items-center">
           <Button variant="outline" onClick={() => handleAction('draft')} disabled={isSubmitting}>

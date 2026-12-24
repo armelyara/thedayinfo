@@ -53,12 +53,23 @@ export async function addSubscriber(
   const now = AdminTimestamp.now();
 
   if (!querySnapshot.empty) {
-    // Existing subscriber: refresh only the fields that can legitimately change
-    // on re-verification. Never downgrade status here; unsubscription has its
-    // own dedicated path.
+    // Existing subscriber: refresh only the fields that can legitimately
+    // change on re-verification. Never downgrade status here (unsubscription
+    // has its own dedicated path). Opt-in follows a raise-only rule: an
+    // incoming `true` always sets it; an incoming `false` is treated as the
+    // default-unticked state of the modal and leaves whatever was already
+    // stored (so re-verifying a legacy subscriber with the box unticked
+    // keeps their implicit opt-in, and re-verifying an explicit opter-in
+    // doesn't accidentally flip them off). Unsubscription is the dedicated
+    // opt-out path, available from every newsletter email.
     const existingDoc = querySnapshot.docs[0];
+    const existingData = existingDoc.data();
+    const nextOptIn = newsletterOptIn === true ? true : existingData.newsletterOptIn;
     await existingDoc.ref.update({
-      newsletterOptIn,
+      // Only write the field when we have a value to store, so legacy records
+      // (undefined) that re-verify without ticking the box keep their
+      // undefined shape — the newsletter filter treats that as opted in.
+      ...(nextOptIn === undefined ? {} : { newsletterOptIn: nextOptIn }),
       consentAt: now,
       policyVersion: POLICY_VERSION,
       ...(name ? { name } : {}),

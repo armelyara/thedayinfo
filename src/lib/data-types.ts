@@ -102,6 +102,11 @@ export type Draft = {
     createdAt: string;
     status: 'draft' | 'scheduled';
     originalArticleSlug?: string;
+    // Captured when scheduling a re-publication of an already-published article:
+    // if true, the cron publish job will email subscribers; if false/undefined
+    // the re-publication is silent. Immediate "Publier maintenant" reads the
+    // value straight from the form instead of this field.
+    notifySubscribers?: boolean;
 };
 
 export type Project = {

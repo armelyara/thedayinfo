@@ -11,12 +11,16 @@ import { translateArticleFlow } from '@/ai/flows/translate-article';
 
 /**
  * Publishes an article — either creating a new one or updating an existing one.
- * Guarantees NO duplicates.
- * SENDS EMAILS for both new articles AND updates.
+ * Guarantees NO duplicates. Emails:
+ *   - New article: always notifies opted-in subscribers.
+ *   - True update (existing article doc found): notifies only when the author
+ *     explicitly ticked "Prévenir les abonnés" (notifySubscribers === true).
+ *     Also preserves the original publishedAt instead of resetting it to now.
  */
 async function publishArticle(
   articleData: Omit<Article, 'slug' | 'publishedAt' | 'status' | 'views' | 'comments' | 'viewHistory'> & { scheduledFor?: string | null },
-  existingSlug?: string
+  existingSlug?: string,
+  notifySubscribers?: boolean,
 ): Promise<Article> {
   const db = await getDb();
   const articlesCollection = db.collection('articles');
@@ -27,6 +31,11 @@ async function publishArticle(
   const isUpdate = !!existingSlug;
   const now = new Date();
   let slug: string;
+  // Tracks whether we actually overwrote an existing article (vs. the fallback
+  // path that recreates a missing doc). Only a true update is treated as a
+  // re-publication for the opt-in-to-notify check and the publishedAt
+  // preservation below.
+  let actuallyIsUpdate = false;
   // Internal write payload: publishedAt is still a Timestamp at write time, not yet a string
   type FirestoreArticlePayload = Omit<Article, 'publishedAt' | 'slug'> & {
     publishedAt: ReturnType<typeof AdminTimestamp.fromDate>;
@@ -45,7 +54,7 @@ async function publishArticle(
     if (!existingDoc.exists) {
       // Article was deleted — fall back to create mode with original slug
       console.warn(`[publishArticle] Article "${slug}" not found. Falling back to create mode.`);
-      
+
       // Check if slug is available, if not generate a new one
       let counter = 1;
       const originalSlug = slug;
@@ -67,6 +76,7 @@ async function publishArticle(
         slug: slug,
       };
     } else {
+      actuallyIsUpdate = true;
       const existingData = existingDoc.data()!;
 
       // Construction explicite des données pour éviter les erreurs de fusion
@@ -80,8 +90,9 @@ async function publishArticle(
         seoTitle: articleData.seoTitle ?? '',
         metaDescription: articleData.metaDescription ?? '',
 
-        // 2. Update published date since this is a RE-PUBLICATION
-        publishedAt: AdminTimestamp.fromDate(now),
+        // 2. Preserve the original publishedAt — a re-publication is still
+        //    the same piece of content for feeds, sitemap and the reader.
+        publishedAt: existingData.publishedAt,
         status: 'published',
 
         // 3. Preserve historical data from the existing article
@@ -134,16 +145,23 @@ async function publishArticle(
     publishedAt: (finalData.publishedAt as ReturnType<typeof AdminTimestamp.fromDate>).toDate().toISOString(),
   };
 
-  // SEND EMAILS for ALL articles (new ones AND updates)
-  try {
-    console.log(`[publishArticle] Getting subscribers for newsletter...`);
-    const subscribers = await getAllSubscribers();
-    console.log(`[publishArticle] Found ${subscribers.length} subscribers. Sending notification...`);
-    await sendNewsletterNotification(resultArticle, subscribers, isUpdate);
-    console.log(`[publishArticle] Newsletter sent for ${isUpdate ? 'update' : 'creation'} of article "${resultArticle.title}"`);
-  } catch (error) {
-    console.error(`[publishArticle] Failed to send newsletter:`, error);
-    // Don't block publication if email sending fails, but log the error
+  // Email policy:
+  //   - New article (or fallback-create): always notify.
+  //   - True update: notify only when the author ticked "Prévenir les abonnés".
+  const shouldSendEmail = !actuallyIsUpdate || notifySubscribers === true;
+  if (shouldSendEmail) {
+    try {
+      console.log(`[publishArticle] Getting subscribers for newsletter...`);
+      const subscribers = await getAllSubscribers();
+      console.log(`[publishArticle] Found ${subscribers.length} subscribers. Sending notification...`);
+      await sendNewsletterNotification(resultArticle, subscribers, actuallyIsUpdate);
+      console.log(`[publishArticle] Newsletter sent for ${actuallyIsUpdate ? 'update' : 'creation'} of article "${resultArticle.title}"`);
+    } catch (error) {
+      console.error(`[publishArticle] Failed to send newsletter:`, error);
+      // Don't block publication if email sending fails, but log the error
+    }
+  } else {
+    console.log(`[publishArticle] Silent re-publication of "${resultArticle.title}" (notifySubscribers not set).`);
   }
 
   // AUTO-TRANSLATE: Translate French content to English (non-blocking)
@@ -227,6 +245,10 @@ async function saveAsDraftOrScheduled(draftData: Partial<Draft>): Promise<Draft>
         : AdminTimestamp.now(),
       scheduledFor: scheduledForTimestamp,
       originalArticleSlug: draftData.originalArticleSlug || null,
+      // Captured at schedule time so the cron publish job knows whether to
+      // notify subscribers when it fires. Explicit boolean (default false)
+      // so re-reading the draft always returns a defined choice.
+      notifySubscribers: draftData.notifySubscribers === true,
     };
 
     // Save with merge to avoid overwriting existing data
@@ -255,6 +277,7 @@ async function saveAsDraftOrScheduled(draftData: Partial<Draft>): Promise<Draft>
       status: resultData.status,
       scheduledFor: resultData.scheduledFor?.toDate().toISOString() || null,
       originalArticleSlug: resultData.originalArticleSlug,
+      notifySubscribers: resultData.notifySubscribers,
     } as Draft;
   } catch (error) {
     console.error('Erreur dans saveAsDraftOrScheduled:', error);
@@ -291,6 +314,10 @@ export async function saveArticleAction(articleData: {
   actionType: 'draft' | 'publish' | 'schedule';
   id?: string; // L'ID du brouillon
   slug?: string; // Le slug de l'article original (si on modifie un article publié)
+  // Author's per-save choice on re-publication. Immediate publish reads it
+  // straight from here; schedule persists it on the draft so the cron job
+  // can replay it when the schedule fires.
+  notifySubscribers?: boolean;
 }): Promise<Article | Draft> {
 
   // Move any base64 cover image out of Firestore before persisting.
@@ -323,7 +350,7 @@ export async function saveArticleAction(articleData: {
       }
     }
 
-    const result = await publishArticle(payload, existingSlug);
+    const result = await publishArticle(payload, existingSlug, articleData.notifySubscribers);
 
     if (articleData.id) {
       await deleteDraft(articleData.id);
@@ -354,6 +381,9 @@ export async function saveArticleAction(articleData: {
       id: articleData.id,
       // On s'assure que le slug de l'article original est bien inclus.
       originalArticleSlug: originalArticleSlugToSave,
+      // Persist the notify choice on the draft so the cron publish job can
+      // honor it at fire time without the author being around.
+      notifySubscribers: articleData.notifySubscribers === true,
     };
 
     return saveAsDraftOrScheduled(draftPayload);
@@ -382,7 +412,8 @@ export async function getDrafts(): Promise<Draft[]> {
       lastSaved: data.lastSaved?.toDate().toISOString() || new Date().toISOString(),
       createdAt: data.createdAt?.toDate().toISOString() || new Date().toISOString(),
       status: data.status || 'draft',
-      originalArticleSlug: data.originalArticleSlug
+      originalArticleSlug: data.originalArticleSlug,
+      notifySubscribers: data.notifySubscribers,
     } as Draft;
   });
 }
@@ -411,6 +442,7 @@ export async function getDraft(id: string): Promise<Draft | null> {
     createdAt: data.createdAt?.toDate().toISOString() || new Date().toISOString(),
     status: data.status || 'draft',
     originalArticleSlug: data.originalArticleSlug,
+    notifySubscribers: data.notifySubscribers,
   } as Draft;
 }
 
@@ -464,7 +496,8 @@ export async function getScheduledArticlesToPublish(): Promise<Draft[]> {
         lastSaved: data.lastSaved?.toDate().toISOString() || new Date().toISOString(),
         createdAt: data.createdAt?.toDate().toISOString() || new Date().toISOString(),
         status: data.status || 'draft',
-        originalArticleSlug: data.originalArticleSlug
+        originalArticleSlug: data.originalArticleSlug,
+        notifySubscribers: data.notifySubscribers,
       } as Draft;
     });
   } catch (e) {
@@ -488,13 +521,18 @@ export async function publishScheduledArticle(draft: Draft): Promise<Article> {
   }
 
   try {
-    const article = await publishArticle({
-      title: draft.title,
-      author: draft.author,
-      category: draft.category,
-      content: draft.content,
-      image: draft.image as ArticleImage,
-    }, draft.originalArticleSlug); // On utilise directement le slug de l'objet draft passé en argument
+    const article = await publishArticle(
+      {
+        title: draft.title,
+        author: draft.author,
+        category: draft.category,
+        content: draft.content,
+        image: draft.image as ArticleImage,
+      },
+      draft.originalArticleSlug, // On utilise directement le slug de l'objet draft passé en argument
+      // Honor the notify choice captured when the schedule was set up.
+      draft.notifySubscribers === true,
+    );
     console.log(`[data-admin] publishScheduledArticle: Article created/updated with slug ${article.slug}`);
 
     // Supprimer le brouillon après la publication en utilisant son ID

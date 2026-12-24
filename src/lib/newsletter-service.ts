@@ -36,13 +36,15 @@ export async function sendNewsletterNotification(
   }
 
   try {
-    // Strict opt-in: send only to active subscribers who explicitly ticked
-    // the "Recevoir les nouveaux articles par email" box at subscription time
-    // (or via re-verification). Legacy subscribers created before this field
-    // existed have `newsletterOptIn === undefined` and are treated as opted
-    // out — Armel decides case by case whether to migrate them.
+    // Opt-in with legacy grandfathering: subscribers created after the
+    // newsletterOptIn field existed always carry an explicit `true` or
+    // `false`. Legacy subscribers created before the field existed have
+    // `newsletterOptIn === undefined` and are treated as opted IN — they
+    // subscribed under the old UX where the single action implied newsletter
+    // consent, so keeping them on the list honors that original intent.
+    // Only an explicit `false` excludes.
     const activeSubscribers = allSubscribers.filter(
-      sub => sub.status === 'active' && sub.newsletterOptIn === true,
+      sub => sub.status === 'active' && sub.newsletterOptIn !== false,
     );
 
     if (activeSubscribers.length === 0) {

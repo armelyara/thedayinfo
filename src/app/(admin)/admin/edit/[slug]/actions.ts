@@ -14,7 +14,11 @@ export async function updateItemAction(
   values: FormValues,
   actionType: 'draft' | 'publish' | 'schedule',
   isDraft: boolean,
-  originalArticleSlug?: string
+  originalArticleSlug?: string,
+  // Author's explicit per-save choice: should opted-in subscribers receive
+  // an email for this re-publication? Ignored when the saved item is a brand
+  // new article (publishArticle always notifies in the create path).
+  notifySubscribers?: boolean,
 ) {
   try {
     // If the article is published, we keep its existing slug
@@ -32,6 +36,7 @@ export async function updateItemAction(
       actionType: actionType,
       id: isDraft ? idOrSlug : undefined,
       slug: slugPourModification,
+      notifySubscribers,
     });
 
     revalidatePath('/admin/articles');
