@@ -137,7 +137,6 @@ export default function EditArticleForm({ item, isDraft }: EditArticleFormProps)
         redirectUrl = '/admin/drafts';
       } else if (result.status === 'published') {
         successMessage = 'Article mis à jour et publié !';
-        redirectUrl = `/blog/${(result as Article).slug}`;
       }
 
       toast({

@@ -355,11 +355,11 @@ export default function CreateArticlePage() {
         localStorage.removeItem('current_editing_draft_id');
         localStorage.removeItem('article_html_mode'); // Clear — article is done on this page
         router.push('/admin/drafts');
-      } else if (result.status === 'published' && 'slug' in result) {
+      } else if (result.status === 'published') {
         toast({ title: 'Article publié !', description: 'Votre article est maintenant en ligne.' });
         localStorage.removeItem('current_editing_draft_id');
         localStorage.removeItem('article_html_mode'); // Clear — article is done
-        router.push(`/blog/${result.slug}`);
+        router.push('/admin');
       }
 
     } catch (error) {
