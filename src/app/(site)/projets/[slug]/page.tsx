@@ -208,7 +208,9 @@ export default async function ProjectDetailPage({ params }: { params: { slug: st
                     </summary>
                     <div className="mt-2 space-y-1 text-muted-foreground">
                       <p>Mac&nbsp;: ouvrez Indice.dmg, puis glissez Indice dans Applications.</p>
+                      <p>La première fois, faites un clic droit sur Indice, puis Ouvrir.</p>
                       <p>Windows&nbsp;: lancez Indice-Setup.exe, puis ouvrez Indice depuis le menu Démarrer.</p>
+                      <p>Si un écran bleu s'affiche, cliquez sur Informations complémentaires, puis Exécuter quand même.</p>
                     </div>
                   </details>
                   <p className="text-xs text-muted-foreground">
